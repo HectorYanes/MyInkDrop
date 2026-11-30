@@ -1,0 +1,13 @@
+{
+  "name": "my-ink-drop",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "^44.0.0"
+  }
+}
