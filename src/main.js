@@ -32,7 +32,10 @@ async function openShell() {
     appVersion: app.getVersion(),
     services: { notes: service },
   });
-  pluginHost.loadFromDirectory(path.join(app.getPath("userData"), "plugins"));
+  const pluginLoad = pluginHost.loadFromDirectory(path.join(app.getPath("userData"), "plugins"));
+  for (const failure of pluginLoad.failed) {
+    console.error(`[plugin:${failure.file}] ${failure.error}`);
+  }
   await pluginHost.activateAll();
 
   return start({
