@@ -1,0 +1,39 @@
+const CHANNELS = [
+  "documents:list-notebooks",
+  "documents:list-notes",
+  "documents:get-note",
+  "documents:create-note",
+  "documents:save-note",
+  "documents:set-pinned",
+  "documents:set-status",
+  "documents:list-tags",
+  "documents:add-tag",
+  "documents:remove-tag",
+];
+
+function registerDocumentHandlers({ ipcMain, service }) {
+  ipcMain.handle("documents:list-notebooks", () => service.listNotebooks());
+  ipcMain.handle("documents:list-notes", (_event, options = {}) =>
+    service.listNotes({ bookId: options.bookId }),
+  );
+  ipcMain.handle("documents:get-note", (_event, id) => service.getNote(id));
+  ipcMain.handle("documents:create-note", (_event, options = {}) =>
+    service.createNote(options),
+  );
+  ipcMain.handle("documents:save-note", (_event, note) => service.saveNote(note));
+  ipcMain.handle("documents:set-pinned", (_event, { id, pinned }) =>
+    service.setPinned(id, pinned),
+  );
+  ipcMain.handle("documents:set-status", (_event, { id, status }) =>
+    service.setStatus(id, status),
+  );
+  ipcMain.handle("documents:list-tags", () => service.listTags());
+  ipcMain.handle("documents:add-tag", (_event, { noteId, name }) =>
+    service.addTag(noteId, name),
+  );
+  ipcMain.handle("documents:remove-tag", (_event, { noteId, tagId }) =>
+    service.removeTag(noteId, tagId),
+  );
+}
+
+module.exports = { CHANNELS, registerDocumentHandlers };
