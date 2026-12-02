@@ -17,7 +17,7 @@ S3. Assumption, not a user requirement: MyInkDrop is an original local-first Mar
 
 T1. S1-S2. Inline. Done. Record the installed-app evidence and this plan. No product code.
 T2. S3. Inline. Done. Original shell in `src/shell.js`, `src/main.js`, and `src/renderer/index.html`. Seam: `start(host)` opens a window titled `My Ink Drop`, 1100 by 720, and loads `src/renderer/index.html`, whose document contains `id="my-ink-drop"`. RED: `node --test test/shell.test.js` failed with `Cannot find module '../src/shell'`. GREEN: the same command passed, 1 test. `npm install` produced no lockfile and no `node_modules/` before it was stopped, so `npm start` was not run. Risk: item 5 (new `electron` dependency in `package.json`). Commit: `b89ad42`.
-T3. S3. Inline when authorized. Not started. Local documents for notebooks, notes, tags, and image files, using the published `inkdrop-model` 3.0.1 schemas as the contract. Store is an open choice (PouchDB/CouchDB-compatible is what the shipped app bundles; SQLite is the alternative).
+T3. S3. Inline. Done. `src/documents.js` with `DocumentStore` on `node:sqlite` (no new dependency; Electron 44.11.6 bundles Node 24.22.3, where `node:sqlite` is available), validating the `inkdrop-model` 3.0.1 note, book, tag, and file schemas by hand. CRUD with `_rev` generation, stale-revision conflicts, soft-delete tombstones, and a CouchDB-shaped `changes({ since, limit })` feed. RED: `node --test test/documents.test.js` failed with `MODULE_NOT_FOUND`. GREEN: 10 tests passed; full `node --test` passed 11. Risk: none. Commit: `536937c`.
 T4. S3. Inline when authorized. Not started. Notebook UI: note list, Markdown body, preview, tags, pin, and note status.
 T5. S3. Inline when authorized. Not started. Import Markdown, import HTML, export Markdown, export HTML, print/PDF.
 T6. S3. Inline when authorized. Not started. Light and dark themes selected before first paint.
@@ -58,14 +58,29 @@ Data model, from `inkdrop-model` 3.0.1 (MIT, https://github.com/inkdropapp/inkdr
 
 Static analysis of `main/index.js` plus `renderer/index.html` (parent `ev_363aac2ed5794d01df07d2ea6d1c6a54d2204cb52187f4ddc7e11fa17ec11af8`, `semantic_analysis: structure-only`): 403,499 AST nodes, 320 findings, 0 parsed modules, 0 BrowserWindow / preload / contextBridge / IPC observations. A string trace for `BrowserWindow` (`ev_ab7a22876b06d1d0d1b5ddd2a0d4a5a7df319a4cbe383bec5915407ecd3ec1ea`) matched nothing. 1,097 inventoried files stayed out of that analysis, including `main/chunks/main-BmBS5-Rb.js`. No runtime was observed. Static facts are not execution.
 
+Correction, 2026-12-02: that zero was a tool false negative, not absence. A repeat `analyze_javascript_application` over the extracted tree (`ev_f3bf9c262bb249c1c3e28bb6e4999e7f699447ca7e86bc2c7ecb8925611391c7`, view `ev_2ecbf5c38e8e5cd5c5c426f78870f41da2f22c0bab45702123e90b172f6d8f20`, `structure-only`, `source_paths: ["main/index.js"]`) parsed 1 file and 403,499 AST nodes but still reported 0 browser windows and 0 IPC operations: the Electron extractor does not recognize this rolldown bundle shape (namespace `require` aliases such as `i.BrowserWindow`, template-literal channels). Literal search of `main/index.js` finds `BrowserWindow` 14 times, `ipcMain` 83, `webPreferences` 3, `nodeIntegration` 4, `contextBridge` 0, `preload` 0. `main/chunks/main-BmBS5-Rb.js` is a Node-API helper chunk (`fromCallback`, `fromPromise`) with 0 hits for those identifiers, so window and IPC code lives in `main/index.js`.
+
+Main process, observed by literal search of `main/index.js`, 2026-12-02 (static, not execution):
+
+- Main window options: `resizable`, `show`, `autoHideMenuBar`, icon `../renderer/inkdrop.png`, `visualEffectState: "active"`, `backgroundColor` from `nativeTheme.shouldUseDarkColors`, and `webPreferences: { contextIsolation: false, nodeIntegration: true, nodeIntegrationInWorker: true, webviewTag: true }`. No `preload`, no `contextBridge`; the renderer requires `electron` directly (`e("electron").ipcRenderer`).
+- Two hidden helper windows use `show: false, focusable: false, sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true` and load a `file:` URL; one fetches page titles (`page-title:get`), one runs `network-diagnosis:run`.
+- Window types observed: `FULL`, `PREFERENCES`, plus a note window carrying `willOpenNote` and `windowSlot` query parameters. `create-window` and `create-simple-window` are IPC commands.
+- IPC surface: at least 180 distinct literal channels, mostly registered through a small wrapper plus direct `ipcMain.handle` / `ipcMain.on`. By prefix: `db` 80, `window` 37, `ipm` 11, `ai-registry` 9, `github` 7, `data-store` 4, `dialog` 3, `clipboard` 3, `session` 2, `page-title` 2, `export` 2, and singletons (`sync`, `login`, `relaunch`, `local-server-config-read/save`, `network-diagnosis:run`, `get-user-data-path`, `get-app-path`, `get-app-version`, `get-access-key`, `check-paid-user`, `create-window`, `update-application-menu`, `show-item-in-folder`, `set-native-theme-source`, `quit-and-install`, `download-update`). Direct `ipcMain.on` channels add `broadcast-command`, `command`, `online`, `is-cleaning-up`, `clipboard:read-text`, `clipboard:write-text`, `clipboard:read-html`, `clipboard:available-formats`, `clipboard:write`, and `theme-source`. The `db:*` set covers notes, books, tags, files, config, flags, stats, and `db:utils:*` bulk operations.
+- Database: PouchDB is live, loaded lazily from `main/chunks/pouchdb-D4d57Bh7.js` by `loadPouchDBModule`, created as `new PouchDB(path, { adapter: "sqlite3" })`. Local path comes from `getDBDirectory()`; a `<name>-index` path is used for the index. A sync layer holds `local`, `remote`, `PouchDB`, `replicators`, and authenticates with `accessKeyId` / `secretAccessKey`, sending an `X-Inkdrop-Client` header.
+- Local server: a Koa app (`koa`) with `serverConfig.bindAddress` and `serverConfig.port`, started with `this.koa.listen(port, bindAddress)` and logged as `Server started on <bind>:<port>`; configuration is read and saved through `local-server-config-read` / `local-server-config-save`.
+- Local server stack, from the constructor: `koa`, `@koa/router` (chunk `dist-DJrgVrrW.js`), `koa-body` with `{ multipart: true }` (chunk `esm-RuRqz2wc.js`, which requires `formidable`), and `koa-logger` with a `transporter` that writes to the app log. Auth is HTTP Basic (`basic-auth`) checked against `serverConfig.auth.username` / `serverConfig.auth.password`; a missing or wrong header returns 401 `Invalid credentials`. Errors go through a wrapper that logs `Error: <message>`.
+- Local HTTP API routes (`s = new Router()`), all behind Basic auth: `GET /` returns `{ version, ok: true }`; `GET /notes` (query `keyword`, `includeDocs`) and `POST /notes` (rejects updating an official template with 403 `Updating an official template is not allowed`); `GET|POST|DELETE /note/:docId` (also the escaped `\::` variant); `GET|POST|DELETE /book/:docId`; `GET|POST|DELETE /tag/:docId`; `GET|POST|DELETE /file/:docId`; `GET|POST /books`; `GET|POST /tags`; `GET|POST /files`; `GET /templates` (query `keyword`); `GET /_changes` with CouchDB-style `descending`, `since`, `limit`, `conflicts`, `include_docs`, `attachments` query parameters, served from `dataStore.localPouch.changes`.
+- Secrets: `@napi-rs/keyring` stores the access key id and secret; the code logs `Reading access key from keyring` and migrates an existing key from `safeStorage` to the system keyring.
+- The `account`, `billing`, `session`, `notes`, `books`, `tags`, `appstore`, `search`, and `templates` paths found in `main/index.js` are client-side HTTP routes to the Inkdrop service, not local server routes.
+
 ## Unknowns
 
-- How the main process creates windows, preload, and IPC. The entry bundle did not yield those literals; the app chunk was not part of the completed analysis.
-- Sync, accounts, and the keyring's actual secret names. `@napi-rs/keyring` is a dependency only.
-- Whether PouchDB is the live database or only a bundled chunk.
-- The local Koa server's routes. Koa is a chunk name, not a traced API.
+- The local API server's consumer: routes and Basic auth are known, but no client was observed calling it.
+- Keyring entry names (service/account strings) and the sync protocol details: remote URL shape, replication options, and conflict handling.
 - Plugin loading beyond the package manifests and `window.inkdrop.getExports()`.
 - `math`, `mermaid`, and `markdown-emoji` are named for auto-install and were not in the inventoried `packages/` directory.
+- No runtime was observed: window creation, IPC round-trips, and the PouchDB open were not executed.
+- REA's Electron extractor yields no observations on this rolldown bundle shape, so main-process facts above come from literal search, not from the semantic graph.
 
 ## Log
 
@@ -80,3 +95,9 @@ L4. 2026-11-30. "Dale, arranca con el flujo odd"
 L5. 2026-11-30. That reply accepts the pending T2 proposal. T3–T7 stay closed. Seam for T2 is `start(host)` as written on the T2 line. No prior commands exist, so there is no differential check against older behavior.
 
 L6. 2026-11-30. T2 GREEN: `node --test test/shell.test.js` passed 1 test. Electron was declared and not installed. `asar-extracted/` stays gitignored and was not copied into `src/`.
+
+L7. 2026-12-02. "dale" accepts the first option of the previous question: continue closing REA unknowns, starting with `main/chunks/main-BmBS5-Rb.js` and IPC. Read-only; no product code, T3–T7 stay closed. The chunk holds no window or IPC code. Main-process window, IPC, database, local-server, and keyring facts are now in Evidence; the earlier `0 BrowserWindow` result is recorded as a tool false negative.
+
+L8. 2026-12-02. "dale" again accepts the first option: close REA with the local Koa server's routes. Read-only. Stack and route table are now in Evidence; the consumer of that API remains unknown.
+
+L9. 2026-12-02. "pasemos a T3" authorizes T3. Store decision, asked and answered: `node:sqlite` built in (zero new dependencies) over PouchDB and better-sqlite3. T3 landed in `536937c`; T4–T7 stay closed.
