@@ -1,6 +1,6 @@
 # Inkdrop reconstruction plan
 
-Objective: record a static reverse-engineering of the installed Inkdrop app and build an original MyInkDrop shell from that plan. T2 is authorized. T3–T7 stay unauthorized.
+Objective: record a static reverse-engineering of the installed Inkdrop app and build an original MyInkDrop shell from that plan. T1–T4 are done. T5–T7 stay unauthorized.
 Branch: feat/shell
 Delivery strategy: ask-on-risk
 Test runner: node --test
