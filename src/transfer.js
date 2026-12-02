@@ -152,6 +152,7 @@ function sanitizeFileName(name, fallback = "Untitled") {
 function htmlToMarkdown(html) {
   let source = String(html ?? "");
   source = source.replace(/<head[\s\S]*?<\/head>/gi, "");
+  source = source.replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "");
   source = source.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, "");
   source = source.replace(/<!--[\s\S]*?-->/g, "");
 
