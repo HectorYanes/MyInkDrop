@@ -11,6 +11,11 @@
         <header class="sidebar-header">
           <h1>My Ink Drop</h1>
           <button id="new-note" type="button" class="primary">New note</button>
+          <select id="import-select" aria-label="Import notes">
+            <option value="">Import…</option>
+            <option value="markdown">Markdown…</option>
+            <option value="html">HTML…</option>
+          </select>
         </header>
         <nav id="notebooks" class="notebooks" aria-label="Notebooks"></nav>
       </aside>
@@ -37,6 +42,13 @@
             </select>
             <div id="note-tags" class="tags" aria-label="Tags"></div>
             <input id="tag-input" type="text" placeholder="Add tag" />
+            <select id="export-select" aria-label="Export note">
+              <option value="">Export…</option>
+              <option value="markdown">Markdown…</option>
+              <option value="html">HTML…</option>
+              <option value="pdf">PDF…</option>
+              <option value="print">Print…</option>
+            </select>
           </div>
           <div class="split">
             <textarea id="note-body" class="note-body" spellcheck="false" placeholder="Write in Markdown..."></textarea>

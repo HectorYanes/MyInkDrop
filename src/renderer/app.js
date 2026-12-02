@@ -15,6 +15,8 @@ const elements = {
   noteTags: document.getElementById("note-tags"),
   tagInput: document.getElementById("tag-input"),
   newNote: document.getElementById("new-note"),
+  importSelect: document.getElementById("import-select"),
+  exportSelect: document.getElementById("export-select"),
   statusLine: document.getElementById("status-line"),
 };
 
@@ -30,7 +32,12 @@ const state = {
 let saving = Promise.resolve();
 
 function reportError(error) {
-  elements.statusLine.textContent = error?.message ?? String(error);
+  setStatus(error?.message ?? String(error), "error");
+}
+
+function setStatus(message, kind = "info") {
+  elements.statusLine.textContent = message;
+  elements.statusLine.dataset.kind = kind;
 }
 
 function sortNotes() {
@@ -252,6 +259,51 @@ async function removeTag(tagId) {
   renderTags();
 }
 
+async function importNotes(kind) {
+  await flushSave();
+  const bookId = state.selectedBookId ?? "book:inbox";
+  const notes =
+    kind === "html"
+      ? await api.importHtml({ bookId })
+      : await api.importMarkdown({ bookId });
+
+  if (notes.length === 0) {
+    setStatus("Import canceled", "info");
+    return;
+  }
+
+  await selectNotebook(bookId);
+  await openNote(notes[0]._id);
+  setStatus(`Imported ${notes.length} note${notes.length === 1 ? "" : "s"}`, "info");
+}
+
+async function exportNote(kind) {
+  if (!state.selectedNote) {
+    setStatus("Select a note first", "info");
+    return;
+  }
+  await flushSave();
+  const noteId = state.selectedNote._id;
+
+  if (kind === "print") {
+    const result = await api.printNote(noteId);
+    setStatus(
+      result.printed ? "Sent to printer" : `Print failed: ${result.failureReason ?? "unknown"}`,
+      result.printed ? "info" : "error",
+    );
+    return;
+  }
+
+  const result =
+    kind === "html"
+      ? await api.exportHtml(noteId)
+      : kind === "pdf"
+        ? await api.exportPdf(noteId)
+        : await api.exportMarkdown(noteId);
+
+  setStatus(result.saved ? `Saved to ${result.filePath}` : "Export canceled", "info");
+}
+
 async function init() {
   state.notebooks = await api.listNotebooks();
   state.tags = await api.listTags();
@@ -284,6 +336,20 @@ elements.tagInput.addEventListener("keydown", (event) => {
 });
 elements.newNote.addEventListener("click", () => {
   createNote().catch(reportError);
+});
+elements.importSelect.addEventListener("change", () => {
+  const kind = elements.importSelect.value;
+  elements.importSelect.value = "";
+  if (kind) {
+    importNotes(kind).catch(reportError);
+  }
+});
+elements.exportSelect.addEventListener("change", () => {
+  const kind = elements.exportSelect.value;
+  elements.exportSelect.value = "";
+  if (kind) {
+    exportNote(kind).catch(reportError);
+  }
 });
 
 init().catch(reportError);

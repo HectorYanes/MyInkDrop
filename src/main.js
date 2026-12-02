@@ -1,9 +1,11 @@
 const path = require("node:path");
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 
 const { DocumentStore } = require("./documents");
 const { NotesService } = require("./notes-service");
 const { registerDocumentHandlers } = require("./ipc");
+const { registerTransferHandlers } = require("./transfer-ipc");
+const { createPrinter } = require("./note-printer");
 const { start } = require("./shell");
 
 let store;
@@ -15,6 +17,12 @@ function openShell() {
   const service = new NotesService({ store });
   service.ensureDefaultNotebook();
   registerDocumentHandlers({ ipcMain, service });
+  registerTransferHandlers({
+    ipcMain,
+    service,
+    dialog,
+    printer: createPrinter(),
+  });
 
   return start({
     createWindow(options) {

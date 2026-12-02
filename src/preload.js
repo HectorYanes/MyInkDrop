@@ -11,4 +11,10 @@ contextBridge.exposeInMainWorld("myInkDrop", {
   listTags: () => ipcRenderer.invoke("documents:list-tags"),
   addTag: (noteId, name) => ipcRenderer.invoke("documents:add-tag", { noteId, name }),
   removeTag: (noteId, tagId) => ipcRenderer.invoke("documents:remove-tag", { noteId, tagId }),
+  importMarkdown: (options) => ipcRenderer.invoke("transfer:import-markdown", options),
+  importHtml: (options) => ipcRenderer.invoke("transfer:import-html", options),
+  exportMarkdown: (noteId) => ipcRenderer.invoke("transfer:export-markdown", { noteId }),
+  exportHtml: (noteId) => ipcRenderer.invoke("transfer:export-html", { noteId }),
+  exportPdf: (noteId) => ipcRenderer.invoke("transfer:export-pdf", { noteId }),
+  printNote: (noteId) => ipcRenderer.invoke("transfer:print-note", { noteId }),
 });
