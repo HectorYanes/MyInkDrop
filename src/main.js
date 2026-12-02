@@ -6,11 +6,14 @@ const { NotesService } = require("./notes-service");
 const { registerDocumentHandlers } = require("./ipc");
 const { registerTransferHandlers } = require("./transfer-ipc");
 const { createPrinter } = require("./note-printer");
+const { CommandRegistry } = require("./commands");
+const { PluginHost } = require("./plugins");
 const { start } = require("./shell");
 
 let store;
+let pluginHost;
 
-function openShell() {
+async function openShell() {
   store = new DocumentStore({
     path: path.join(app.getPath("userData"), "documents.db"),
   });
@@ -23,6 +26,14 @@ function openShell() {
     dialog,
     printer: createPrinter(),
   });
+
+  pluginHost = new PluginHost({
+    commands: new CommandRegistry(),
+    appVersion: app.getVersion(),
+    services: { notes: service },
+  });
+  pluginHost.loadFromDirectory(path.join(app.getPath("userData"), "plugins"));
+  await pluginHost.activateAll();
 
   return start({
     createWindow(options) {
