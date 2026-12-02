@@ -17,6 +17,7 @@ const elements = {
   newNote: document.getElementById("new-note"),
   importSelect: document.getElementById("import-select"),
   exportSelect: document.getElementById("export-select"),
+  themeSelect: document.getElementById("theme-select"),
   statusLine: document.getElementById("status-line"),
 };
 
@@ -38,6 +39,30 @@ function reportError(error) {
 function setStatus(message, kind = "info") {
   elements.statusLine.textContent = message;
   elements.statusLine.dataset.kind = kind;
+}
+
+const THEME_STORAGE_KEY = "myinkdrop-theme";
+const themeApi = window.myInkDropTheme;
+const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+function currentThemeMode() {
+  return themeApi.normalizeThemeMode(document.documentElement.dataset.themeMode);
+}
+
+function applyTheme(mode, { persist = true } = {}) {
+  const normalized = themeApi.normalizeThemeMode(mode);
+  const resolved = themeApi.resolveTheme(normalized, colorScheme.matches);
+
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.dataset.themeMode = normalized;
+
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, normalized);
+    } catch {}
+  }
+
+  elements.themeSelect.value = normalized;
 }
 
 function sortNotes() {
@@ -351,5 +376,21 @@ elements.exportSelect.addEventListener("change", () => {
     exportNote(kind).catch(reportError);
   }
 });
+elements.themeSelect.addEventListener("change", () => {
+  applyTheme(elements.themeSelect.value);
+});
+
+const onColorSchemeChange = () => {
+  if (currentThemeMode() === "system") {
+    applyTheme("system", { persist: false });
+  }
+};
+if (typeof colorScheme.addEventListener === "function") {
+  colorScheme.addEventListener("change", onColorSchemeChange);
+} else {
+  colorScheme.addListener(onColorSchemeChange);
+}
+
+applyTheme(currentThemeMode(), { persist: false });
 
 init().catch(reportError);

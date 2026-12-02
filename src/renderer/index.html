@@ -3,6 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <title>My Ink Drop</title>
+    <script src="../theme.js"></script>
+    <script>
+      (() => {
+        const theme = window.myInkDropTheme;
+        let mode = "system";
+        try {
+          mode = theme.normalizeThemeMode(localStorage.getItem("myinkdrop-theme"));
+        } catch {}
+        let resolved = "light";
+        try {
+          resolved = theme.resolveTheme(
+            mode,
+            window.matchMedia("(prefers-color-scheme: dark)").matches,
+          );
+        } catch {}
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.themeMode = mode;
+      })();
+    </script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -15,6 +34,11 @@
             <option value="">Import…</option>
             <option value="markdown">Markdown…</option>
             <option value="html">HTML…</option>
+          </select>
+          <select id="theme-select" aria-label="Theme">
+            <option value="system">Theme: System</option>
+            <option value="light">Theme: Light</option>
+            <option value="dark">Theme: Dark</option>
           </select>
         </header>
         <nav id="notebooks" class="notebooks" aria-label="Notebooks"></nav>
