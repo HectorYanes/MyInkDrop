@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const test = require("node:test");
+const vm = require("node:vm");
 
 const { escapeHtml, renderMarkdown } = require("../src/markdown");
 
@@ -71,4 +73,15 @@ test("renders blockquotes and horizontal rules", () => {
 test("handles empty input", () => {
   assert.equal(renderMarkdown(""), "");
   assert.equal(renderMarkdown(undefined), "");
+});
+
+test("exposes only window.markdown when loaded as a classic script", () => {
+  const source = fs.readFileSync(require.resolve("../src/markdown"), "utf8");
+  const sandbox = { window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+
+  assert.equal("api" in sandbox, false);
+  assert.equal("renderMarkdown" in sandbox, false);
+  assert.equal(typeof sandbox.window.markdown.renderMarkdown, "function");
 });

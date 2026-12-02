@@ -3,8 +3,50 @@
   <head>
     <meta charset="utf-8" />
     <title>My Ink Drop</title>
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <main id="my-ink-drop">My Ink Drop</main>
+    <div id="my-ink-drop" class="app">
+      <aside class="sidebar">
+        <header class="sidebar-header">
+          <h1>My Ink Drop</h1>
+          <button id="new-note" type="button" class="primary">New note</button>
+        </header>
+        <nav id="notebooks" class="notebooks" aria-label="Notebooks"></nav>
+      </aside>
+
+      <section class="note-list" aria-label="Notes">
+        <header class="note-list-header">
+          <span id="notebook-title">Inbox</span>
+        </header>
+        <ul id="notes"></ul>
+      </section>
+
+      <main class="editor">
+        <p id="editor-empty" class="empty">Select or create a note.</p>
+        <section id="editor-panel" class="editor-panel" hidden>
+          <input id="note-title" class="note-title" type="text" placeholder="Untitled" />
+          <div class="toolbar">
+            <button id="pin-toggle" type="button" aria-pressed="false">Pin</button>
+            <select id="note-status" aria-label="Note status">
+              <option value="none">No status</option>
+              <option value="active">Active</option>
+              <option value="onHold">On hold</option>
+              <option value="completed">Completed</option>
+              <option value="dropped">Dropped</option>
+            </select>
+            <div id="note-tags" class="tags" aria-label="Tags"></div>
+            <input id="tag-input" type="text" placeholder="Add tag" />
+          </div>
+          <div class="split">
+            <textarea id="note-body" class="note-body" spellcheck="false" placeholder="Write in Markdown..."></textarea>
+            <div id="preview" class="preview"></div>
+          </div>
+          <p id="status-line" class="status" role="status"></p>
+        </section>
+      </main>
+    </div>
+    <script src="../markdown.js"></script>
+    <script src="./app.js"></script>
   </body>
 </html>
