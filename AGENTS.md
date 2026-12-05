@@ -7,7 +7,7 @@ Noteworthy is an original Electron notebook reconstructed from the installed Ink
 - Keep product code original. Never copy the UNLICENSED Inkdrop bundles, UI assets, or `asar-extracted/` into `src/`.
 - Technical artifacts, comments, UI copy, tests, and commit messages are English.
 - Use Conventional Commits with no AI attribution.
-- The renderer stays `contextIsolation: true` and `nodeIntegration: false`; main-process access goes through `src/main/preload.js`.
+- The renderer stays `contextIsolation: true` and `nodeIntegration: false`; main-process access goes through `src/app/preload.js`.
 - The app id is `noteworthy`. On startup, `documents.db` and `plugins/` are copied from the legacy `my-ink-drop` user-data directory when the new one is empty. Legacy `myinkdrop-*` localStorage keys are read once and rewritten under `noteworthy-*`.
 - Add no dependency without asking. The local store is `node:sqlite`.
 

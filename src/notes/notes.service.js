@@ -82,45 +82,6 @@ class NotesService {
   setStatus(id, status) {
     return this.saveNote({ ...this.getNote(id), status });
   }
-
-  listTags() {
-    return this.tags
-      .all()
-      .sort((left, right) => left.name.localeCompare(right.name));
-  }
-
-  addTag(noteId, name) {
-    const note = this.getNote(noteId);
-    const trimmed = name.trim();
-    if (!trimmed) {
-      throw new Error("tag name is required");
-    }
-
-    let tag = this.tags.all().find((candidate) => candidate.name === trimmed);
-    if (!tag) {
-      const now = this.now();
-      tag = this.tags.put({
-        _id: this.tags.newId(),
-        name: trimmed,
-        color: "default",
-        updatedAt: now,
-        createdAt: now,
-      });
-    }
-
-    if (note.tags.includes(tag._id)) {
-      return note;
-    }
-    return this.saveNote({ ...note, tags: [...note.tags, tag._id] });
-  }
-
-  removeTag(noteId, tagId) {
-    const note = this.getNote(noteId);
-    return this.saveNote({
-      ...note,
-      tags: note.tags.filter((id) => id !== tagId),
-    });
-  }
 }
 
 module.exports = { NotesService };

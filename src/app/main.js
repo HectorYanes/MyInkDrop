@@ -2,18 +2,19 @@ const path = require("node:path");
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
 
 const { DocumentStore } = require("../shared/document-store");
-const { NotesService } = require("../core/notes-service");
+const { NotesService } = require("../notes/notes.service");
+const { TagsService } = require("../tags/tags.service");
 const { NotesRepository } = require("../notes/notes.repository");
 const { NotebooksRepository } = require("../notebooks/notebooks.repository");
 const { TagsRepository } = require("../tags/tags.repository");
-const { registerDocumentHandlers } = require("./ipc");
-const { registerTransferHandlers } = require("./transfer-ipc");
-const { createPrinter } = require("./note-printer");
+const { registerDocumentHandlers } = require("../notes/notes.ipc");
+const { registerTransferHandlers } = require("../main/transfer-ipc");
+const { createPrinter } = require("../main/note-printer");
 const { CommandRegistry } = require("../core/commands");
 const { PluginHost } = require("../core/plugins");
-const { registerAppHandlers } = require("./app-ipc");
-const { start } = require("./shell");
-const { copyMissingUserData } = require("./user-data");
+const { registerAppHandlers } = require("./app.ipc");
+const { start } = require("../main/shell");
+const { copyMissingUserData } = require("../main/user-data");
 
 let store;
 let pluginHost;
@@ -40,13 +41,17 @@ async function openShell() {
   store = new DocumentStore({
     path: path.join(app.getPath("userData"), "documents.db"),
   });
+  const notesRepository = new NotesRepository({ store });
+  const notebooksRepository = new NotebooksRepository({ store });
+  const tagsRepository = new TagsRepository({ store });
   const service = new NotesService({
-    notes: new NotesRepository({ store }),
-    notebooks: new NotebooksRepository({ store }),
-    tags: new TagsRepository({ store }),
+    notes: notesRepository,
+    notebooks: notebooksRepository,
+    tags: tagsRepository,
   });
+  const tagsService = new TagsService({ notes: notesRepository, tags: tagsRepository });
   service.ensureDefaultNotebook();
-  registerDocumentHandlers({ ipcMain, service });
+  registerDocumentHandlers({ ipcMain, service, tagsService });
   registerTransferHandlers({
     ipcMain,
     service,
