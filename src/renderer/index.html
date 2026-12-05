@@ -29,7 +29,33 @@
       <aside class="sidebar">
         <header class="sidebar-header">
           <h1>My Ink Drop</h1>
-          <button id="new-note" type="button" class="primary">New note</button>
+        </header>
+
+        <nav class="sidebar-nav" aria-label="Library">
+          <section class="sidebar-section">
+            <button id="all-notes" type="button" class="sidebar-item">
+              <span class="sidebar-label">All Notes</span>
+              <span id="all-notes-count" class="sidebar-count">0</span>
+            </button>
+          </section>
+
+          <section class="sidebar-section">
+            <h2 class="sidebar-heading">Notebooks</h2>
+            <div id="notebooks" class="sidebar-list"></div>
+          </section>
+
+          <section class="sidebar-section">
+            <h2 class="sidebar-heading">Status</h2>
+            <div id="status-list" class="sidebar-list"></div>
+          </section>
+
+          <section class="sidebar-section">
+            <h2 class="sidebar-heading">Tags</h2>
+            <div id="tag-list" class="sidebar-list"></div>
+          </section>
+        </nav>
+
+        <footer class="sidebar-footer">
           <select id="import-select" aria-label="Import notes">
             <option value="">Import…</option>
             <option value="markdown">Markdown…</option>
@@ -40,13 +66,18 @@
             <option value="light">Theme: Light</option>
             <option value="dark">Theme: Dark</option>
           </select>
-        </header>
-        <nav id="notebooks" class="notebooks" aria-label="Notebooks"></nav>
+        </footer>
       </aside>
 
       <section class="note-list" aria-label="Notes">
         <header class="note-list-header">
-          <span id="notebook-title">Inbox</span>
+          <div class="note-list-title">
+            <span id="notebook-title">All Notes</span>
+            <span id="note-count" class="note-count">0</span>
+            <button id="new-note" type="button" class="icon-button" title="New note" aria-label="New note">+</button>
+          </div>
+          <input id="note-search" type="search" placeholder="Search" aria-label="Search notes" />
+          <p class="note-list-sort">Date updated</p>
         </header>
         <ul id="notes"></ul>
       </section>
@@ -54,7 +85,7 @@
       <main class="editor">
         <p id="editor-empty" class="empty">Select or create a note.</p>
         <section id="editor-panel" class="editor-panel" hidden>
-          <input id="note-title" class="note-title" type="text" placeholder="Untitled" />
+          <input id="note-title" class="editor-title" type="text" placeholder="Untitled" />
           <div class="toolbar">
             <button id="pin-toggle" type="button" aria-pressed="false">Pin</button>
             <select id="note-status" aria-label="Note status">
@@ -83,6 +114,7 @@
       </main>
     </div>
     <script src="../markdown.js"></script>
+    <script src="../note-view.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

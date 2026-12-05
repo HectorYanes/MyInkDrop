@@ -1,10 +1,24 @@
 const api = window.myInkDrop;
 const renderMarkdown = window.markdown?.renderMarkdown ?? ((text) => text);
+const view = window.myInkDropNotes;
+
+const STATUS_ITEMS = [
+  { value: "active", label: "Active" },
+  { value: "onHold", label: "On Hold" },
+  { value: "completed", label: "Completed" },
+  { value: "dropped", label: "Dropped" },
+];
 
 const elements = {
+  allNotes: document.getElementById("all-notes"),
+  allNotesCount: document.getElementById("all-notes-count"),
   notebooks: document.getElementById("notebooks"),
+  statusList: document.getElementById("status-list"),
+  tagList: document.getElementById("tag-list"),
   notes: document.getElementById("notes"),
   notebookTitle: document.getElementById("notebook-title"),
+  noteCount: document.getElementById("note-count"),
+  noteSearch: document.getElementById("note-search"),
   editorEmpty: document.getElementById("editor-empty"),
   editorPanel: document.getElementById("editor-panel"),
   noteTitle: document.getElementById("note-title"),
@@ -23,9 +37,10 @@ const elements = {
 
 const state = {
   notebooks: [],
-  notes: [],
+  allNotes: [],
   tags: [],
-  selectedBookId: undefined,
+  filter: { kind: "all", value: undefined },
+  query: "",
   selectedNote: undefined,
   saveTimer: undefined,
 };
@@ -65,32 +80,91 @@ function applyTheme(mode, { persist = true } = {}) {
   elements.themeSelect.value = normalized;
 }
 
-function sortNotes() {
-  state.notes.sort(
-    (left, right) =>
-      Number(right.pinned ?? false) - Number(left.pinned ?? false) ||
-      right.updatedAt - left.updatedAt,
-  );
+function visibleNotes() {
+  return view
+    .filterNotes(state.allNotes, {
+      query: state.query,
+      bookId: state.filter.kind === "book" ? state.filter.value : undefined,
+      status: state.filter.kind === "status" ? state.filter.value : undefined,
+      tagId: state.filter.kind === "tag" ? state.filter.value : undefined,
+    })
+    .sort(view.compareNotes);
 }
 
-function updateNoteInList(note) {
-  const index = state.notes.findIndex((item) => item._id === note._id);
-  if (index >= 0) {
-    state.notes[index] = note;
+function filterLabel() {
+  if (state.filter.kind === "book") {
+    const book = state.notebooks.find((item) => item._id === state.filter.value);
+    return book ? book.name : "Notebook";
   }
-  sortNotes();
-  renderNotes();
+  if (state.filter.kind === "status") {
+    const status = STATUS_ITEMS.find((item) => item.value === state.filter.value);
+    return status ? status.label : "Status";
+  }
+  if (state.filter.kind === "tag") {
+    const tag = state.tags.find((item) => item._id === state.filter.value);
+    return tag ? `#${tag.name}` : "Tag";
+  }
+  return "All Notes";
 }
 
-function renderNotebooks() {
+function makeSidebarItem(label, count) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "sidebar-item";
+
+  const name = document.createElement("span");
+  name.className = "sidebar-label";
+  name.textContent = label;
+
+  const total = document.createElement("span");
+  total.className = "sidebar-count";
+  total.textContent = String(count);
+
+  button.append(name, total);
+  return button;
+}
+
+function isActiveFilter(kind, value) {
+  return state.filter.kind === kind && state.filter.value === value;
+}
+
+function renderSidebar() {
+  const byBook = view.countByBook(state.allNotes);
+  const byStatus = view.countByStatus(state.allNotes);
+  const byTag = view.countByTag(state.allNotes);
+
+  elements.allNotes.classList.toggle("active", state.filter.kind === "all");
+  elements.allNotesCount.textContent = String(state.allNotes.length);
+
   elements.notebooks.replaceChildren(
     ...state.notebooks.map((book) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = book._id === state.selectedBookId ? "notebook active" : "notebook";
-      button.textContent = book.name;
+      const button = makeSidebarItem(book.name, byBook[book._id] ?? 0);
+      button.classList.toggle("active", isActiveFilter("book", book._id));
       button.addEventListener("click", () => {
-        selectNotebook(book._id).catch(reportError);
+        selectFilter("book", book._id).catch(reportError);
+      });
+      return button;
+    }),
+  );
+
+  elements.statusList.replaceChildren(
+    ...STATUS_ITEMS.map((status) => {
+      const button = makeSidebarItem(status.label, byStatus[status.value] ?? 0);
+      button.dataset.status = status.value;
+      button.classList.toggle("active", isActiveFilter("status", status.value));
+      button.addEventListener("click", () => {
+        selectFilter("status", status.value).catch(reportError);
+      });
+      return button;
+    }),
+  );
+
+  elements.tagList.replaceChildren(
+    ...state.tags.map((tag) => {
+      const button = makeSidebarItem(tag.name, byTag[tag._id] ?? 0);
+      button.classList.toggle("active", isActiveFilter("tag", tag._id));
+      button.addEventListener("click", () => {
+        selectFilter("tag", tag._id).catch(reportError);
       });
       return button;
     }),
@@ -98,8 +172,12 @@ function renderNotebooks() {
 }
 
 function renderNotes() {
+  const notes = visibleNotes();
+  elements.notebookTitle.textContent = filterLabel();
+  elements.noteCount.textContent = String(notes.length);
+
   elements.notes.replaceChildren(
-    ...state.notes.map((note) => {
+    ...notes.map((note) => {
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
@@ -110,13 +188,40 @@ function renderNotes() {
       title.textContent = note.title || "Untitled";
       button.append(title);
 
+      const preview = view.excerpt(note.body, 90);
+      if (preview) {
+        const excerpt = document.createElement("span");
+        excerpt.className = "note-excerpt";
+        excerpt.textContent = preview;
+        button.append(excerpt);
+      }
+
+      const meta = document.createElement("span");
+      meta.className = "note-meta";
+
+      const time = document.createElement("span");
+      time.className = "note-time";
+      time.textContent = view.relativeTime(note.updatedAt);
+      meta.append(time);
+
+      const firstTag = (note.tags ?? [])
+        .map((tagId) => state.tags.find((tag) => tag._id === tagId))
+        .find(Boolean);
+      if (firstTag) {
+        const tag = document.createElement("span");
+        tag.className = "note-tag";
+        tag.textContent = firstTag.name;
+        meta.append(tag);
+      }
+
       if (note.pinned) {
         const pin = document.createElement("span");
         pin.className = "note-pin";
         pin.textContent = "Pinned";
-        button.append(pin);
+        meta.append(pin);
       }
 
+      button.append(meta);
       button.addEventListener("click", () => {
         openNote(note._id).catch(reportError);
       });
@@ -146,6 +251,15 @@ function renderTags() {
       return chip;
     }),
   );
+}
+
+function updateNoteInList(note) {
+  const index = state.allNotes.findIndex((item) => item._id === note._id);
+  if (index >= 0) {
+    state.allNotes[index] = note;
+  }
+  renderSidebar();
+  renderNotes();
 }
 
 function enqueueSave(noteId, title, body) {
@@ -190,12 +304,6 @@ async function flushSave() {
   await saving;
 }
 
-function closeEditor() {
-  state.selectedNote = undefined;
-  elements.editorEmpty.hidden = false;
-  elements.editorPanel.hidden = true;
-}
-
 async function openNote(id) {
   await flushSave();
   const note = await api.getNote(id);
@@ -212,28 +320,25 @@ async function openNote(id) {
   renderNotes();
 }
 
-async function selectNotebook(bookId) {
+async function selectFilter(kind, value) {
   await flushSave();
-  state.selectedBookId = bookId;
-  const book = state.notebooks.find((item) => item._id === bookId);
-  elements.notebookTitle.textContent = book ? book.name : "";
-  renderNotebooks();
-
-  state.notes = await api.listNotes({ bookId });
-  sortNotes();
+  state.filter = { kind, value };
+  renderSidebar();
   renderNotes();
-
-  if (state.selectedNote && !state.notes.some((note) => note._id === state.selectedNote._id)) {
-    closeEditor();
-  }
 }
 
 async function createNote() {
   await flushSave();
-  const note = await api.createNote({ bookId: state.selectedBookId ?? "book:inbox" });
-  state.notes.unshift(note);
-  sortNotes();
-  renderNotes();
+  const bookId =
+    state.filter.kind === "book"
+      ? state.filter.value
+      : (state.notebooks[0]?._id ?? "book:inbox");
+  const note = await api.createNote({ bookId });
+  state.allNotes.unshift(note);
+  if (!isActiveFilter("book", bookId)) {
+    state.filter = { kind: "book", value: bookId };
+  }
+  renderSidebar();
   await openNote(note._id);
 }
 
@@ -284,9 +389,14 @@ async function removeTag(tagId) {
   renderTags();
 }
 
+async function refreshLibrary() {
+  state.allNotes = await api.listNotes({});
+  state.tags = await api.listTags();
+}
+
 async function importNotes(kind) {
   await flushSave();
-  const bookId = state.selectedBookId ?? "book:inbox";
+  const bookId = state.filter.kind === "book" ? state.filter.value : "book:inbox";
   const notes =
     kind === "html"
       ? await api.importHtml({ bookId })
@@ -297,7 +407,9 @@ async function importNotes(kind) {
     return;
   }
 
-  await selectNotebook(bookId);
+  await refreshLibrary();
+  state.filter = { kind: "book", value: bookId };
+  renderSidebar();
   await openNote(notes[0]._id);
   setStatus(`Imported ${notes.length} note${notes.length === 1 ? "" : "s"}`, "info");
 }
@@ -331,15 +443,9 @@ async function exportNote(kind) {
 
 async function init() {
   state.notebooks = await api.listNotebooks();
-  state.tags = await api.listTags();
-  renderNotebooks();
-
-  const first = state.notebooks[0];
-  if (first) {
-    await selectNotebook(first._id);
-  } else {
-    elements.notebookTitle.textContent = "Inbox";
-  }
+  await refreshLibrary();
+  renderSidebar();
+  renderNotes();
 }
 
 elements.noteBody.addEventListener("input", () => {
@@ -347,6 +453,13 @@ elements.noteBody.addEventListener("input", () => {
   scheduleSave();
 });
 elements.noteTitle.addEventListener("input", scheduleSave);
+elements.noteSearch.addEventListener("input", () => {
+  state.query = elements.noteSearch.value;
+  renderNotes();
+});
+elements.allNotes.addEventListener("click", () => {
+  selectFilter("all", undefined).catch(reportError);
+});
 elements.pinToggle.addEventListener("click", () => {
   togglePin().catch(reportError);
 });
