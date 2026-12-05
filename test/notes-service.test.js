@@ -1,8 +1,8 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { DocumentStore } = require("../src/documents");
-const { NotesService } = require("../src/notes-service");
+const { DocumentStore } = require("../src/core/documents");
+const { NotesService } = require("../src/core/notes-service");
 
 function createService() {
   const store = new DocumentStore();

@@ -1,13 +1,13 @@
 const path = require("node:path");
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
 
-const { DocumentStore } = require("./documents");
-const { NotesService } = require("./notes-service");
+const { DocumentStore } = require("../core/documents");
+const { NotesService } = require("../core/notes-service");
 const { registerDocumentHandlers } = require("./ipc");
 const { registerTransferHandlers } = require("./transfer-ipc");
 const { createPrinter } = require("./note-printer");
-const { CommandRegistry } = require("./commands");
-const { PluginHost } = require("./plugins");
+const { CommandRegistry } = require("../core/commands");
+const { PluginHost } = require("../core/plugins");
 const { registerAppHandlers } = require("./app-ipc");
 const { start } = require("./shell");
 const { copyMissingUserData } = require("./user-data");
@@ -69,7 +69,7 @@ async function openShell() {
     createWindow(options) {
       const window = new BrowserWindow({
         ...options,
-        icon: path.join(__dirname, "..", "assets", "noteworthy-app-icon.png"),
+        icon: path.join(__dirname, "..", "..", "assets", "noteworthy-app-icon.png"),
         webPreferences: {
           contextIsolation: true,
           nodeIntegration: false,

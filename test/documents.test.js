@@ -10,7 +10,7 @@ const {
   RevisionConflictError,
   newDocumentId,
   validateDocument,
-} = require("../src/documents");
+} = require("../src/core/documents");
 
 const NOW = 1_700_000_000_000;
 

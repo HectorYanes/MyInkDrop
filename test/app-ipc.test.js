@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { registerAppHandlers } = require("../src/app-ipc");
+const { registerAppHandlers } = require("../src/main/app-ipc");
 
 function fakeIpcMain() {
   const handlers = new Map();

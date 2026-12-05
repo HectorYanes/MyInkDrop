@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const test = require("node:test");
 
-const { start } = require("../src/shell");
+const { start } = require("../src/main/shell");
 
 test("starting the shell opens this app's renderer", () => {
   const calls = [];
