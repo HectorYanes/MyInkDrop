@@ -16,7 +16,11 @@
     };
   }
 
-  const api = { MODES, normalizeMode, panels };
+  function toggleMode(mode) {
+    return normalizeMode(mode) === "edit" ? "view" : "edit";
+  }
+
+  const api = { MODES, normalizeMode, panels, toggleMode };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

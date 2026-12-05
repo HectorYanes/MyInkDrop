@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { MODES, normalizeMode, panels } = require("../src/editor-mode");
+const { MODES, normalizeMode, panels, toggleMode } = require("../src/editor-mode");
 
 test("offers edit, split, and view modes in order", () => {
   assert.deepEqual(MODES, ["edit", "split", "view"]);
@@ -21,4 +21,11 @@ test("each mode shows only its panels", () => {
   assert.deepEqual(panels("split"), { mode: "split", editor: true, preview: true });
   assert.deepEqual(panels("view"), { mode: "view", editor: false, preview: true });
   assert.deepEqual(panels("nope"), { mode: "split", editor: true, preview: true });
+});
+
+test("toggle switches between edit and view", () => {
+  assert.equal(toggleMode("edit"), "view");
+  assert.equal(toggleMode("view"), "edit");
+  assert.equal(toggleMode("split"), "edit");
+  assert.equal(toggleMode("nope"), "edit");
 });

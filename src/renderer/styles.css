@@ -84,6 +84,15 @@ select {
   height: 100vh;
 }
 
+.app.distraction {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app.distraction .sidebar,
+.app.distraction .note-list {
+  display: none;
+}
+
 /* Sidebar */
 
 .sidebar {
