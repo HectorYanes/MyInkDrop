@@ -9,11 +9,30 @@ const { createPrinter } = require("./note-printer");
 const { CommandRegistry } = require("./commands");
 const { PluginHost } = require("./plugins");
 const { start } = require("./shell");
+const { copyMissingUserData } = require("./user-data");
 
 let store;
 let pluginHost;
 
+function migrateLegacyUserData() {
+  const oldDir = path.join(app.getPath("appData"), "my-ink-drop");
+  const newDir = app.getPath("userData");
+  if (path.resolve(oldDir) === path.resolve(newDir)) {
+    return;
+  }
+
+  try {
+    const copied = copyMissingUserData({ fromDir: oldDir, toDir: newDir });
+    if (copied.length > 0) {
+      console.log(`[user-data] migrated ${copied.join(", ")} from ${oldDir}`);
+    }
+  } catch (error) {
+    console.error(`[user-data] migration failed: ${error.message}`);
+  }
+}
+
 async function openShell() {
+  migrateLegacyUserData();
   store = new DocumentStore({
     path: path.join(app.getPath("userData"), "documents.db"),
   });

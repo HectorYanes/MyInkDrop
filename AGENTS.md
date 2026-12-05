@@ -1,6 +1,6 @@
 # AGENTS.md
 
-MyInkDrop is an original Electron notebook reconstructed from the installed Inkdrop app's observable behavior. Feature history and specs live in `odd/tasks/inkdrop-reconstruction.md`; the plugin contract lives in `docs/plugins.md`.
+Noteworthy is an original Electron notebook reconstructed from the installed Inkdrop app's observable behavior. Feature history and specs live in `odd/tasks/inkdrop-reconstruction.md`; the plugin contract lives in `docs/plugins.md`.
 
 ## Ground rules
 
@@ -8,6 +8,7 @@ MyInkDrop is an original Electron notebook reconstructed from the installed Inkd
 - Technical artifacts, comments, UI copy, tests, and commit messages are English.
 - Use Conventional Commits with no AI attribution.
 - The renderer stays `contextIsolation: true` and `nodeIntegration: false`; main-process access goes through `src/preload.js`.
+- The app id is `noteworthy`. On startup, `documents.db` and `plugins/` are copied from the legacy `my-ink-drop` user-data directory when the new one is empty. Legacy `myinkdrop-*` localStorage keys are read once and rewritten under `noteworthy-*`.
 - Add no dependency without asking. The local store is `node:sqlite`.
 
 ## Commands

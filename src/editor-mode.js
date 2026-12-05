@@ -27,6 +27,6 @@
   }
 
   if (global) {
-    global.myInkDropEditorMode = api;
+    global.noteworthyEditorMode = api;
   }
 })(typeof window !== "undefined" ? window : undefined);

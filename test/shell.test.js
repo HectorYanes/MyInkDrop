@@ -20,10 +20,10 @@ test("starting the shell opens this app's renderer", () => {
   start(host);
 
   assert.deepEqual(calls[0], {
-    title: "My Ink Drop",
+    title: "Noteworthy",
     width: 1100,
     height: 720,
   });
   const document = fs.readFileSync(calls[1], "utf8");
-  assert.match(document, /id="my-ink-drop"/);
+  assert.match(document, /id="noteworthy"/);
 });

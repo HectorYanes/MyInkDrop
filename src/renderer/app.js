@@ -1,8 +1,9 @@
-const api = window.myInkDrop;
+const api = window.noteworthy;
 const renderMarkdown = window.markdown?.renderMarkdown ?? ((text) => text);
-const view = window.myInkDropNotes;
-const editorModeApi = window.myInkDropEditorMode;
-const shortcuts = window.myInkDropShortcuts;
+const view = window.noteworthyNotes;
+const editorModeApi = window.noteworthyEditorMode;
+const shortcuts = window.noteworthyShortcuts;
+const preferences = window.noteworthyPreferences;
 const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
 
 const STATUS_ITEMS = [
@@ -13,7 +14,7 @@ const STATUS_ITEMS = [
 ];
 
 const elements = {
-  app: document.getElementById("my-ink-drop"),
+  app: document.getElementById("noteworthy"),
   allNotes: document.getElementById("all-notes"),
   allNotesCount: document.getElementById("all-notes-count"),
   notebooks: document.getElementById("notebooks"),
@@ -66,9 +67,10 @@ function setStatus(message, kind = "info") {
   elements.statusLine.dataset.kind = kind;
 }
 
-const THEME_STORAGE_KEY = "myinkdrop-theme";
-const MODE_STORAGE_KEY = "myinkdrop-editor-mode";
-const themeApi = window.myInkDropTheme;
+const THEME_STORAGE_KEY = "noteworthy-theme";
+const MODE_STORAGE_KEY = "noteworthy-editor-mode";
+const LEGACY_MODE_STORAGE_KEY = "myinkdrop-editor-mode";
+const themeApi = window.noteworthyTheme;
 const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
 function currentThemeMode() {
@@ -488,7 +490,9 @@ async function exportNote(kind) {
 async function init() {
   let storedMode = "split";
   try {
-    storedMode = localStorage.getItem(MODE_STORAGE_KEY) ?? storedMode;
+    storedMode =
+      preferences?.readPreference(localStorage, MODE_STORAGE_KEY, LEGACY_MODE_STORAGE_KEY) ??
+      storedMode;
   } catch {}
   applyEditorMode(storedMode, { persist: false });
 

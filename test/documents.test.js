@@ -230,7 +230,7 @@ test("validates the optional book icon shape", () => {
 });
 
 test("persists documents across reopen", (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "myinkdrop-store-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "noteworthy-store-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const databasePath = path.join(dir, "notes.db");
 

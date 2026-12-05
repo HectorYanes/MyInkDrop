@@ -7,7 +7,7 @@ function createPrinter({
   createWindow,
   fileSystem = fs,
   tempDir = os.tmpdir(),
-  randomName = () => `myinkdrop-print-${randomUUID()}.html`,
+  randomName = () => `noteworthy-print-${randomUUID()}.html`,
 } = {}) {
   const openWindow =
     createWindow ??

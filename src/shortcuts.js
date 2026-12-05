@@ -38,6 +38,6 @@
   }
 
   if (global) {
-    global.myInkDropShortcuts = api;
+    global.noteworthyShortcuts = api;
   }
 })(typeof window !== "undefined" ? window : undefined);

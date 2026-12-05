@@ -130,9 +130,9 @@ class PluginHost {
     }
 
     const { plugin } = record;
-    const range = plugin.engines?.myinkdrop ?? "*";
+    const range = plugin.engines?.noteworthy ?? "*";
     if (!satisfiesEngine(range, this.#appVersion)) {
-      record.error = `plugin ${name} requires myinkdrop ${range} but this app is ${this.#appVersion}`;
+      record.error = `plugin ${name} requires noteworthy ${range} but this app is ${this.#appVersion}`;
       return undefined;
     }
 
