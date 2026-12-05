@@ -69,6 +69,7 @@ async function openShell() {
     createWindow(options) {
       const window = new BrowserWindow({
         ...options,
+        icon: path.join(__dirname, "..", "assets", "noteworthy-app-icon.png"),
         webPreferences: {
           contextIsolation: true,
           nodeIntegration: false,

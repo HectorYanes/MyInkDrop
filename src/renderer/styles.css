@@ -122,22 +122,11 @@ select {
 }
 
 .brand-logo {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   flex: none;
-  color: var(--accent);
-}
-
-.brand-logo rect {
-  fill: currentColor;
-}
-
-.brand-logo-letter {
-  fill: none;
-  stroke: var(--sidebar-bg);
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  display: block;
+  object-fit: contain;
 }
 
 .brand-name {
@@ -372,18 +361,6 @@ select {
 
 .sidebar-item.active .sidebar-count {
   color: var(--accent);
-}
-
-.sidebar-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-.sidebar-footer select {
-  width: 100%;
 }
 
 /* Note list */

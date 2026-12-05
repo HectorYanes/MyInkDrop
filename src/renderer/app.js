@@ -40,9 +40,7 @@ const elements = {
   noteTags: document.getElementById("note-tags"),
   tagInput: document.getElementById("tag-input"),
   newNote: document.getElementById("new-note"),
-  importSelect: document.getElementById("import-select"),
   exportSelect: document.getElementById("export-select"),
-  themeSelect: document.getElementById("theme-select"),
   statusLine: document.getElementById("status-line"),
   menuButton: document.getElementById("menu-button"),
   appMenu: document.getElementById("app-menu"),
@@ -97,8 +95,6 @@ function applyTheme(mode, { persist = true } = {}) {
       localStorage.setItem(THEME_STORAGE_KEY, normalized);
     } catch {}
   }
-
-  elements.themeSelect.value = normalized;
 }
 
 function applyEditorMode(mode, { persist = true } = {}) {
@@ -808,22 +804,12 @@ elements.tagInput.addEventListener("keydown", (event) => {
 elements.newNote.addEventListener("click", () => {
   createNote().catch(reportError);
 });
-elements.importSelect.addEventListener("change", () => {
-  const kind = elements.importSelect.value;
-  elements.importSelect.value = "";
-  if (kind) {
-    importNotes(kind).catch(reportError);
-  }
-});
 elements.exportSelect.addEventListener("change", () => {
   const kind = elements.exportSelect.value;
   elements.exportSelect.value = "";
   if (kind) {
     exportNote(kind).catch(reportError);
   }
-});
-elements.themeSelect.addEventListener("change", () => {
-  applyTheme(elements.themeSelect.value);
 });
 elements.menuButton.addEventListener("click", toggleMenu);
 elements.appMenu.addEventListener("click", (event) => {
