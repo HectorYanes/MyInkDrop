@@ -1,5 +1,5 @@
 const path = require("node:path");
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
 
 const { DocumentStore } = require("./documents");
 const { NotesService } = require("./notes-service");
@@ -91,7 +91,10 @@ function closeStore() {
   }
 }
 
-app.whenReady().then(openShell);
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  return openShell();
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
