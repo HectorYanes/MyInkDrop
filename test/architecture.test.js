@@ -44,6 +44,7 @@ function resolveRequire(relativeFile, specifier) {
 const MAIN_ONLY_DIRS = ["src/main/"];
 const MAIN_ONLY_FILES = new Set([
   "src/shared/db.js",
+  "src/shared/document-store.js",
   "src/core/documents.js",
   "src/core/plugins.js",
   "src/app/main.js",
@@ -56,7 +57,7 @@ const RENDERER_ONLY_DIRS = ["src/renderer/"];
 const RENDERER_ONLY_FILES = new Set(["src/app/renderer.js"]);
 const MAIN_ONLY_SUFFIXES = [".repository.js", ".ipc.js", ".adapter.js"];
 const RENDERER_ONLY_SUFFIXES = [".view.js", ".api.js"];
-const FEATURE_EXCLUSIONS = new Set(["app", "shared"]);
+const FEATURE_EXCLUSIONS = new Set(["app", "shared", "main", "renderer", "core"]);
 
 function roleOf(relativeFile) {
   if (MAIN_ONLY_FILES.has(relativeFile)) {

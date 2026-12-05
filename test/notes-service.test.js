@@ -1,13 +1,11 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { DocumentStore } = require("../src/core/documents");
-const { NotesService } = require("../src/core/notes-service");
+const { createWiredService } = require("./support/service");
 
 function createService() {
-  const store = new DocumentStore();
   let clock = 1_000;
-  const service = new NotesService({ store, now: () => clock });
+  const { store, service } = createWiredService({ now: () => clock });
   return {
     store,
     service,

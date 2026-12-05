@@ -1,9 +1,8 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { DocumentStore } = require("../src/core/documents");
-const { NotesService } = require("../src/core/notes-service");
 const { TRANSFER_CHANNELS, registerTransferHandlers } = require("../src/main/transfer-ipc");
+const { createWiredService } = require("./support/service");
 
 function createHarness() {
   const handlers = new Map();
@@ -50,8 +49,7 @@ function createHarness() {
     },
   };
 
-  const store = new DocumentStore();
-  const service = new NotesService({ store, now: () => 1_000 });
+  const { store, service } = createWiredService({ now: () => 1_000 });
   service.ensureDefaultNotebook();
 
   registerTransferHandlers({ ipcMain, service, dialog, printer, fileSystem });
