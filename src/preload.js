@@ -17,4 +17,7 @@ contextBridge.exposeInMainWorld("noteworthy", {
   exportHtml: (noteId) => ipcRenderer.invoke("transfer:export-html", { noteId }),
   exportPdf: (noteId) => ipcRenderer.invoke("transfer:export-pdf", { noteId }),
   printNote: (noteId) => ipcRenderer.invoke("transfer:print-note", { noteId }),
+  getAppInfo: () => ipcRenderer.invoke("app:info"),
+  listPlugins: () => ipcRenderer.invoke("app:plugins"),
+  windowCommand: (command) => ipcRenderer.invoke("app:window-command", command),
 });

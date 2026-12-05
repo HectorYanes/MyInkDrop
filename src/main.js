@@ -8,6 +8,7 @@ const { registerTransferHandlers } = require("./transfer-ipc");
 const { createPrinter } = require("./note-printer");
 const { CommandRegistry } = require("./commands");
 const { PluginHost } = require("./plugins");
+const { registerAppHandlers } = require("./app-ipc");
 const { start } = require("./shell");
 const { copyMissingUserData } = require("./user-data");
 
@@ -56,6 +57,13 @@ async function openShell() {
     console.error(`[plugin:${failure.file}] ${failure.error}`);
   }
   await pluginHost.activateAll();
+
+  registerAppHandlers({
+    ipcMain,
+    plugins: pluginHost,
+    appVersion: app.getVersion(),
+    windowFromEvent: (event) => BrowserWindow.fromWebContents(event.sender),
+  });
 
   return start({
     createWindow(options) {
