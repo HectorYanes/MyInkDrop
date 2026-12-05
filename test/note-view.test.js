@@ -1,0 +1,118 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+
+const {
+  compareNotes,
+  countByBook,
+  countByStatus,
+  countByTag,
+  excerpt,
+  filterNotes,
+  matchesQuery,
+  relativeTime,
+} = require("../src/note-view");
+
+const NOW = Date.parse("2026-12-02T12:00:00Z");
+
+function note(overrides = {}) {
+  return {
+    _id: "note:1",
+    bookId: "book:inbox",
+    title: "Untitled",
+    body: "",
+    tags: [],
+    status: "none",
+    pinned: false,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+test("builds an excerpt from the first meaningful line", () => {
+  assert.equal(excerpt(""), "");
+  assert.equal(excerpt("   \n\n  "), "");
+  assert.equal(excerpt("# Heading\n\nHello **world**", 120), "Hello world");
+  assert.equal(excerpt("- first item\n- second", 120), "first item");
+  assert.equal(excerpt("> quoted text", 120), "quoted text");
+  assert.equal(excerpt("```js\nconst a = 1;\n```", 120), "const a = 1;");
+  assert.equal(excerpt("[link](https://example.com) and `code`", 120), "link and code");
+  assert.equal(excerpt("Hello world again", 11), "Hello world…");
+  assert.equal(excerpt("Short", 11), "Short");
+});
+
+test("formats relative times", () => {
+  assert.equal(relativeTime(NOW - 5_000, NOW), "just now");
+  assert.equal(relativeTime(NOW + 5_000, NOW), "just now");
+  assert.equal(relativeTime(NOW - 5 * 60_000, NOW), "5m");
+  assert.equal(relativeTime(NOW - 3 * 3_600_000, NOW), "3h");
+  assert.equal(relativeTime(NOW - 2 * 86_400_000, NOW), "2d");
+  assert.equal(relativeTime(NOW - 10 * 86_400_000, NOW), "Nov 22");
+});
+
+test("matches a query against title and body", () => {
+  const item = note({ title: "Groceries", body: "milk and eggs" });
+  assert.equal(matchesQuery(item, ""), true);
+  assert.equal(matchesQuery(item, "milk"), true);
+  assert.equal(matchesQuery(item, "GROCER"), true);
+  assert.equal(matchesQuery(item, "bread"), false);
+});
+
+test("filters notes by query, book, status, and tag", () => {
+  const notes = [
+    note({ _id: "note:a", bookId: "book:inbox", title: "Alpha", body: "first" }),
+    note({ _id: "note:b", bookId: "book:work", title: "Beta", body: "alpha too" }),
+    note({ _id: "note:c", bookId: "book:work", title: "Gamma", status: "active", tags: ["tag:x"] }),
+  ];
+
+  assert.deepEqual(
+    filterNotes(notes, { query: "alpha" }).map((item) => item._id),
+    ["note:a", "note:b"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { bookId: "book:work" }).map((item) => item._id),
+    ["note:b", "note:c"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { status: "active" }).map((item) => item._id),
+    ["note:c"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { tagId: "tag:x" }).map((item) => item._id),
+    ["note:c"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { bookId: "book:work", query: "alpha" }).map((item) => item._id),
+    ["note:b"],
+  );
+  assert.equal(filterNotes(notes, {}).length, 3);
+});
+
+test("sorts pinned notes first, then most recently updated", () => {
+  const notes = [
+    note({ _id: "old", updatedAt: NOW - 100 }),
+    note({ _id: "pinned", pinned: true, updatedAt: NOW - 500 }),
+    note({ _id: "new", updatedAt: NOW }),
+  ];
+  assert.deepEqual(
+    notes.sort(compareNotes).map((item) => item._id),
+    ["pinned", "new", "old"],
+  );
+});
+
+test("counts notes by book, status, and tag", () => {
+  const notes = [
+    note({ bookId: "book:inbox", status: "none" }),
+    note({ bookId: "book:inbox", status: "active", tags: ["tag:x"] }),
+    note({ bookId: "book:work", status: "completed", tags: ["tag:x", "tag:y"] }),
+  ];
+
+  assert.deepEqual(countByBook(notes), { "book:inbox": 2, "book:work": 1 });
+  assert.deepEqual(countByStatus(notes), {
+    none: 1,
+    active: 1,
+    onHold: 0,
+    completed: 1,
+    dropped: 0,
+  });
+  assert.deepEqual(countByTag(notes), { "tag:x": 2, "tag:y": 1 });
+});
