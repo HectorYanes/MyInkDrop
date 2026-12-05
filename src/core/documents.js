@@ -1,7 +1,5 @@
 const { createHash, randomUUID } = require("node:crypto");
-const fs = require("node:fs");
-const path = require("node:path");
-const { DatabaseSync } = require("node:sqlite");
+const { openDatabase } = require("../shared/db");
 
 const DOCUMENT_TYPES = ["note", "book", "tag", "file"];
 
@@ -38,23 +36,6 @@ const IMAGE_TYPES = [
 const MAX_BODY_LENGTH = 1_048_576;
 const MAX_FILE_LENGTH = 10_485_760;
 const MAX_ICON_LENGTH = 262_144;
-
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS documents (
-  id TEXT PRIMARY KEY,
-  type TEXT NOT NULL,
-  body TEXT NOT NULL,
-  rev TEXT NOT NULL,
-  deleted INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX IF NOT EXISTS documents_by_type ON documents (type, deleted);
-CREATE TABLE IF NOT EXISTS changes (
-  seq INTEGER PRIMARY KEY AUTOINCREMENT,
-  id TEXT NOT NULL,
-  rev TEXT NOT NULL,
-  deleted INTEGER NOT NULL DEFAULT 0
-);
-`;
 
 class DocumentValidationError extends Error {
   constructor(id, errors) {
@@ -352,11 +333,7 @@ function newDocumentId(type) {
 
 class DocumentStore {
   constructor({ path: databasePath = ":memory:" } = {}) {
-    if (databasePath !== ":memory:") {
-      fs.mkdirSync(path.dirname(databasePath), { recursive: true });
-    }
-    this.db = new DatabaseSync(databasePath);
-    this.db.exec(SCHEMA);
+    this.db = openDatabase(databasePath);
     this.selectDocument = this.db.prepare(
       "SELECT id, type, body, rev, deleted FROM documents WHERE id = ?",
     );
