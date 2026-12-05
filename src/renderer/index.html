@@ -2,14 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>My Ink Drop</title>
+    <title>Noteworthy</title>
     <script src="../theme.js"></script>
+    <script src="../preferences.js"></script>
     <script>
       (() => {
-        const theme = window.myInkDropTheme;
+        const theme = window.noteworthyTheme;
+        const preferences = window.noteworthyPreferences;
         let mode = "system";
         try {
-          mode = theme.normalizeThemeMode(localStorage.getItem("myinkdrop-theme"));
+          const stored = preferences
+            ? preferences.readPreference(localStorage, "noteworthy-theme", "myinkdrop-theme")
+            : localStorage.getItem("noteworthy-theme");
+          mode = theme.normalizeThemeMode(stored);
         } catch {}
         let resolved = "light";
         try {
@@ -25,10 +30,10 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div id="my-ink-drop" class="app">
+    <div id="noteworthy" class="app">
       <aside class="sidebar">
         <header class="sidebar-header">
-          <h1>My Ink Drop</h1>
+          <h1>Noteworthy</h1>
         </header>
 
         <nav class="sidebar-nav" aria-label="Library">
@@ -149,6 +154,7 @@
     <script src="../markdown.js"></script>
     <script src="../note-view.js"></script>
     <script src="../editor-mode.js"></script>
+    <script src="../shortcuts.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

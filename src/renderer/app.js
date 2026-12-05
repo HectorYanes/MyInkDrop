@@ -1,7 +1,10 @@
-const api = window.myInkDrop;
+const api = window.noteworthy;
 const renderMarkdown = window.markdown?.renderMarkdown ?? ((text) => text);
-const view = window.myInkDropNotes;
-const editorModeApi = window.myInkDropEditorMode;
+const view = window.noteworthyNotes;
+const editorModeApi = window.noteworthyEditorMode;
+const shortcuts = window.noteworthyShortcuts;
+const preferences = window.noteworthyPreferences;
+const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
 
 const STATUS_ITEMS = [
   { value: "active", label: "Active" },
@@ -11,6 +14,7 @@ const STATUS_ITEMS = [
 ];
 
 const elements = {
+  app: document.getElementById("noteworthy"),
   allNotes: document.getElementById("all-notes"),
   allNotesCount: document.getElementById("all-notes-count"),
   notebooks: document.getElementById("notebooks"),
@@ -63,9 +67,10 @@ function setStatus(message, kind = "info") {
   elements.statusLine.dataset.kind = kind;
 }
 
-const THEME_STORAGE_KEY = "myinkdrop-theme";
-const MODE_STORAGE_KEY = "myinkdrop-editor-mode";
-const themeApi = window.myInkDropTheme;
+const THEME_STORAGE_KEY = "noteworthy-theme";
+const MODE_STORAGE_KEY = "noteworthy-editor-mode";
+const LEGACY_MODE_STORAGE_KEY = "myinkdrop-editor-mode";
+const themeApi = window.noteworthyTheme;
 const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
 function currentThemeMode() {
@@ -110,6 +115,10 @@ function renderNoteMeta(note) {
   elements.noteCreated.textContent = view.formatDateTime(note.createdAt);
   elements.noteUpdated.textContent = view.formatDateTime(note.updatedAt);
   elements.statusSelect.dataset.status = note.status;
+}
+
+function toggleDistractionFree() {
+  elements.app.classList.toggle("distraction");
 }
 
 function visibleNotes() {
@@ -481,7 +490,9 @@ async function exportNote(kind) {
 async function init() {
   let storedMode = "split";
   try {
-    storedMode = localStorage.getItem(MODE_STORAGE_KEY) ?? storedMode;
+    storedMode =
+      preferences?.readPreference(localStorage, MODE_STORAGE_KEY, LEGACY_MODE_STORAGE_KEY) ??
+      storedMode;
   } catch {}
   applyEditorMode(storedMode, { persist: false });
 
@@ -539,6 +550,22 @@ elements.exportSelect.addEventListener("change", () => {
 });
 elements.themeSelect.addEventListener("change", () => {
   applyTheme(elements.themeSelect.value);
+});
+
+document.addEventListener("keydown", (event) => {
+  const action = shortcuts.resolveShortcut(event, { isMac });
+  if (!action) {
+    return;
+  }
+  event.preventDefault();
+
+  if (action === shortcuts.ACTIONS.toggleMode) {
+    applyEditorMode(editorModeApi.toggleMode(state.editorMode));
+  } else if (action === shortcuts.ACTIONS.split) {
+    applyEditorMode("split");
+  } else if (action === shortcuts.ACTIONS.distractionFree) {
+    toggleDistractionFree();
+  }
 });
 
 const onColorSchemeChange = () => {

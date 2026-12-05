@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("myInkDrop", {
+contextBridge.exposeInMainWorld("noteworthy", {
   listNotebooks: () => ipcRenderer.invoke("documents:list-notebooks"),
   listNotes: (options) => ipcRenderer.invoke("documents:list-notes", options),
   getNote: (id) => ipcRenderer.invoke("documents:get-note", id),

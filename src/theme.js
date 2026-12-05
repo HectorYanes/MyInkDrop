@@ -25,6 +25,6 @@
   }
 
   if (global) {
-    global.myInkDropTheme = api;
+    global.noteworthyTheme = api;
   }
 })(typeof window !== "undefined" ? window : undefined);

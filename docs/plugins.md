@@ -1,11 +1,11 @@
-# My Ink Drop plugins
+# Noteworthy plugins
 
-My Ink Drop loads plugins from the `plugins/` directory inside the app's user-data
+Noteworthy loads plugins from the `plugins/` directory inside the app's user-data
 folder. Each `*.js` file in that directory is a CommonJS module that exports one
 plugin object. Files that fail to load are reported and skipped; they never stop
 the app or the other plugins.
 
-This boundary is original to My Ink Drop. It is not a compatibility layer for
+This boundary is original to Noteworthy. It is not a compatibility layer for
 Inkdrop packages.
 
 ## Plugin shape
@@ -14,7 +14,7 @@ Inkdrop packages.
 module.exports = {
   name: "word-count",
   version: "1.0.0",
-  engines: { myinkdrop: "^0.0.1" },
+  engines: { noteworthy: "^0.0.1" },
   activate(context) {
     context.registerCommand("count", () => "…");
     return { count: () => 0 };
@@ -26,7 +26,7 @@ module.exports = {
 - `name` is required and unique. Loading a second plugin with the same name is
   rejected.
 - `version` is required.
-- `engines.myinkdrop` is an optional range checked against the running app
+- `engines.noteworthy` is an optional range checked against the running app
   version. Supported forms: `*`, an exact version, `^1.2.3`, and `>=1.2.3`.
   A plugin whose range excludes the app is kept inactive with an error in
   `PluginHost.list()`.

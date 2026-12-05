@@ -33,7 +33,7 @@ test("activates a plugin and namespaces its commands", async () => {
   host.load({
     name: "greeter",
     version: "1.0.0",
-    engines: { myinkdrop: "^1.0.0" },
+    engines: { noteworthy: "^1.0.0" },
     activate(context) {
       assert.equal(context.name, "greeter");
       assert.equal(context.version, "1.4.0");
@@ -66,7 +66,7 @@ test("refuses plugins whose engine range excludes this app", async () => {
   host.load({
     name: "future",
     version: "1.0.0",
-    engines: { myinkdrop: "^2.0.0" },
+    engines: { noteworthy: "^2.0.0" },
     activate(context) {
       context.registerCommand("run", () => "ran");
     },
@@ -76,7 +76,7 @@ test("refuses plugins whose engine range excludes this app", async () => {
 
   const [entry] = host.list();
   assert.equal(entry.active, false);
-  assert.match(entry.error, /requires myinkdrop \^2\.0\.0/);
+  assert.match(entry.error, /requires noteworthy \^2\.0\.0/);
   assert.equal(commands.list().length, 0);
   assert.deepEqual(host.getExports(), {});
 });
@@ -145,7 +145,7 @@ test("deactivates every active plugin", async () => {
 
 test("loads plugins from a directory and reports broken files", async () => {
   const { host } = createHost("1.4.0");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "myinkdrop-plugins-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "noteworthy-plugins-"));
 
   try {
     fs.writeFileSync(
@@ -172,7 +172,7 @@ test("loads plugins from a directory and reports broken files", async () => {
 
 test("returns no plugins for a missing directory", () => {
   const { host } = createHost();
-  assert.deepEqual(host.loadFromDirectory("/nonexistent/myinkdrop-plugins"), {
+  assert.deepEqual(host.loadFromDirectory("/nonexistent/noteworthy-plugins"), {
     loaded: [],
     failed: [],
   });

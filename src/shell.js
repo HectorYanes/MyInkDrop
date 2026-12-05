@@ -8,7 +8,7 @@ function rendererPath() {
 function loadShell() {
   const file = rendererPath();
   return {
-    title: "My Ink Drop",
+    title: "Noteworthy",
     rendererPath: file,
     rendererDocument: fs.readFileSync(file, "utf8"),
   };

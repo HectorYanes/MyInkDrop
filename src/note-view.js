@@ -155,6 +155,6 @@
   }
 
   if (global) {
-    global.myInkDropNotes = api;
+    global.noteworthyNotes = api;
   }
 })(typeof window !== "undefined" ? window : undefined);
