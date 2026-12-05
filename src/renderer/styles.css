@@ -378,29 +378,115 @@ select {
   outline: none;
 }
 
-.toolbar {
+.editor-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
 }
 
-.toolbar button {
-  border-color: var(--border);
-  font-size: 12.5px;
-  padding: 4px 10px;
+.meta-chip {
+  border: 1px solid var(--border);
+  background: var(--panel-muted);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  color: var(--muted);
 }
 
-.toolbar button:hover {
-  background: var(--panel-muted);
+select.meta-chip {
+  padding: 3px 6px;
+}
+
+.meta-status[data-status="active"] {
+  color: #5aa0ff;
+}
+
+.meta-status[data-status="onHold"] {
+  color: #d9a13b;
+}
+
+.meta-status[data-status="completed"] {
+  color: #4caf7d;
+}
+
+.meta-status[data-status="dropped"] {
+  color: #e05a5a;
+}
+
+.meta-dates {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.meta-date {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+}
+
+.meta-date-label {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
 }
 
 button[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.mode-toggle button {
+  display: grid;
+  place-items: center;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 0;
+  color: var(--muted);
+}
+
+.mode-toggle button + button {
+  border-left: 1px solid var(--border);
+}
+
+.mode-toggle button:hover {
+  background: var(--panel-muted);
+}
+
+.mode-toggle button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mode-toggle svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tags {
@@ -433,6 +519,27 @@ button[aria-pressed="true"] {
   gap: 0;
   flex: 1;
   min-height: 0;
+}
+
+.split[data-mode="edit"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.split[data-mode="edit"] .preview {
+  display: none;
+}
+
+.split[data-mode="view"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.split[data-mode="view"] .note-body {
+  display: none;
+}
+
+.split[data-mode="view"] .preview {
+  border-left: none;
+  padding: 16px 0;
 }
 
 .note-body,

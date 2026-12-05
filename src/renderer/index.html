@@ -86,9 +86,9 @@
         <p id="editor-empty" class="empty">Select or create a note.</p>
         <section id="editor-panel" class="editor-panel" hidden>
           <input id="note-title" class="editor-title" type="text" placeholder="Untitled" />
-          <div class="toolbar">
-            <button id="pin-toggle" type="button" aria-pressed="false">Pin</button>
-            <select id="note-status" aria-label="Note status">
+          <div class="editor-meta">
+            <span id="note-book" class="meta-chip" aria-label="Notebook"></span>
+            <select id="note-status" class="meta-chip meta-status" aria-label="Note status">
               <option value="none">No status</option>
               <option value="active">Active</option>
               <option value="onHold">On hold</option>
@@ -96,7 +96,40 @@
               <option value="dropped">Dropped</option>
             </select>
             <div id="note-tags" class="tags" aria-label="Tags"></div>
-            <input id="tag-input" type="text" placeholder="Add tag" />
+            <input id="tag-input" type="text" placeholder="Add tag" aria-label="Add tag" />
+            <div class="meta-dates">
+              <span class="meta-date">
+                <span class="meta-date-label">Created</span>
+                <span id="note-created"></span>
+              </span>
+              <span class="meta-date">
+                <span class="meta-date-label">Updated</span>
+                <span id="note-updated"></span>
+              </span>
+            </div>
+          </div>
+          <div class="editor-bar">
+            <div class="mode-toggle" role="group" aria-label="Editor mode">
+              <button type="button" data-mode="edit" aria-pressed="false" title="Edit" aria-label="Edit">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M12.4 2.6a1.6 1.6 0 0 1 2.3 2.3L6 13.6l-3.3.7.7-3.3 9-9z" />
+                  <path d="m11 4 2 2" />
+                </svg>
+              </button>
+              <button type="button" data-mode="split" aria-pressed="true" title="Split" aria-label="Split">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="2.5" y="3.5" width="11" height="9" rx="1.2" />
+                  <path d="M8 3.5v9" />
+                </svg>
+              </button>
+              <button type="button" data-mode="view" aria-pressed="false" title="View" aria-label="View">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M1.8 8S4.2 4 8 4s6.2 4 6.2 4-2.4 4-6.2 4S1.8 8 1.8 8z" />
+                  <circle cx="8" cy="8" r="1.6" />
+                </svg>
+              </button>
+            </div>
+            <button id="pin-toggle" type="button" aria-pressed="false">Pin</button>
             <select id="export-select" aria-label="Export note">
               <option value="">Export…</option>
               <option value="markdown">Markdown…</option>
@@ -105,7 +138,7 @@
               <option value="print">Print…</option>
             </select>
           </div>
-          <div class="split">
+          <div id="split-view" class="split" data-mode="split">
             <textarea id="note-body" class="note-body" spellcheck="false" placeholder="Write in Markdown..."></textarea>
             <div id="preview" class="preview"></div>
           </div>
@@ -115,6 +148,7 @@
     </div>
     <script src="../markdown.js"></script>
     <script src="../note-view.js"></script>
+    <script src="../editor-mode.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

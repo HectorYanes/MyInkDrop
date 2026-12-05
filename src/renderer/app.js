@@ -1,6 +1,7 @@
 const api = window.myInkDrop;
 const renderMarkdown = window.markdown?.renderMarkdown ?? ((text) => text);
 const view = window.myInkDropNotes;
+const editorModeApi = window.myInkDropEditorMode;
 
 const STATUS_ITEMS = [
   { value: "active", label: "Active" },
@@ -21,9 +22,14 @@ const elements = {
   noteSearch: document.getElementById("note-search"),
   editorEmpty: document.getElementById("editor-empty"),
   editorPanel: document.getElementById("editor-panel"),
+  splitView: document.getElementById("split-view"),
   noteTitle: document.getElementById("note-title"),
   noteBody: document.getElementById("note-body"),
   preview: document.getElementById("preview"),
+  noteBook: document.getElementById("note-book"),
+  noteCreated: document.getElementById("note-created"),
+  noteUpdated: document.getElementById("note-updated"),
+  modeButtons: Array.from(document.querySelectorAll(".mode-toggle button")),
   pinToggle: document.getElementById("pin-toggle"),
   statusSelect: document.getElementById("note-status"),
   noteTags: document.getElementById("note-tags"),
@@ -41,6 +47,7 @@ const state = {
   tags: [],
   filter: { kind: "all", value: undefined },
   query: "",
+  editorMode: "split",
   selectedNote: undefined,
   saveTimer: undefined,
 };
@@ -57,6 +64,7 @@ function setStatus(message, kind = "info") {
 }
 
 const THEME_STORAGE_KEY = "myinkdrop-theme";
+const MODE_STORAGE_KEY = "myinkdrop-editor-mode";
 const themeApi = window.myInkDropTheme;
 const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -78,6 +86,30 @@ function applyTheme(mode, { persist = true } = {}) {
   }
 
   elements.themeSelect.value = normalized;
+}
+
+function applyEditorMode(mode, { persist = true } = {}) {
+  const normalized = editorModeApi.normalizeMode(mode);
+  state.editorMode = normalized;
+  elements.splitView.dataset.mode = normalized;
+
+  for (const button of elements.modeButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.mode === normalized));
+  }
+
+  if (persist) {
+    try {
+      localStorage.setItem(MODE_STORAGE_KEY, normalized);
+    } catch {}
+  }
+}
+
+function renderNoteMeta(note) {
+  const book = state.notebooks.find((item) => item._id === note.bookId);
+  elements.noteBook.textContent = book ? book.name : (note.bookId ?? "");
+  elements.noteCreated.textContent = view.formatDateTime(note.createdAt);
+  elements.noteUpdated.textContent = view.formatDateTime(note.updatedAt);
+  elements.statusSelect.dataset.status = note.status;
 }
 
 function visibleNotes() {
@@ -258,6 +290,10 @@ function updateNoteInList(note) {
   if (index >= 0) {
     state.allNotes[index] = note;
   }
+  if (state.selectedNote && state.selectedNote._id === note._id) {
+    state.selectedNote = note;
+    renderNoteMeta(note);
+  }
   renderSidebar();
   renderNotes();
 }
@@ -315,6 +351,7 @@ async function openNote(id) {
   elements.statusSelect.value = note.status;
   elements.pinToggle.setAttribute("aria-pressed", String(Boolean(note.pinned)));
   elements.pinToggle.textContent = note.pinned ? "Pinned" : "Pin";
+  renderNoteMeta(note);
   renderPreview();
   renderTags();
   renderNotes();
@@ -442,6 +479,12 @@ async function exportNote(kind) {
 }
 
 async function init() {
+  let storedMode = "split";
+  try {
+    storedMode = localStorage.getItem(MODE_STORAGE_KEY) ?? storedMode;
+  } catch {}
+  applyEditorMode(storedMode, { persist: false });
+
   state.notebooks = await api.listNotebooks();
   await refreshLibrary();
   renderSidebar();
@@ -460,6 +503,11 @@ elements.noteSearch.addEventListener("input", () => {
 elements.allNotes.addEventListener("click", () => {
   selectFilter("all", undefined).catch(reportError);
 });
+for (const button of elements.modeButtons) {
+  button.addEventListener("click", () => {
+    applyEditorMode(button.dataset.mode);
+  });
+}
 elements.pinToggle.addEventListener("click", () => {
   togglePin().catch(reportError);
 });
