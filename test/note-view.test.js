@@ -8,6 +8,7 @@ const {
   countByTag,
   excerpt,
   filterNotes,
+  formatDateTime,
   matchesQuery,
   relativeTime,
 } = require("../src/note-view");
@@ -47,6 +48,17 @@ test("formats relative times", () => {
   assert.equal(relativeTime(NOW - 3 * 3_600_000, NOW), "3h");
   assert.equal(relativeTime(NOW - 2 * 86_400_000, NOW), "2d");
   assert.equal(relativeTime(NOW - 10 * 86_400_000, NOW), "Nov 22");
+});
+
+test("formats absolute timestamps with an explicit locale and timezone", () => {
+  const timestamp = Date.parse("2026-12-02T07:05:29Z");
+  assert.equal(
+    formatDateTime(timestamp, { locale: "en-US", timeZone: "UTC" }),
+    "Dec 2, 2026, 7:05 AM",
+  );
+  assert.equal(formatDateTime(undefined), "");
+  assert.equal(formatDateTime(0), "");
+  assert.equal(formatDateTime("not a date"), "");
 });
 
 test("matches a query against title and body", () => {

@@ -59,6 +59,24 @@
     });
   }
 
+  function formatDateTime(timestamp, { locale = "en-US", timeZone } = {}) {
+    const value = Number(timestamp);
+    if (!Number.isFinite(value) || value <= 0) {
+      return "";
+    }
+    const options = {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    };
+    if (timeZone) {
+      options.timeZone = timeZone;
+    }
+    return new Date(value).toLocaleString(locale, options);
+  }
+
   function matchesQuery(note, query) {
     const needle = String(query ?? "").trim().toLowerCase();
     if (needle === "") {
@@ -127,6 +145,7 @@
     countByTag,
     excerpt,
     filterNotes,
+    formatDateTime,
     matchesQuery,
     relativeTime,
   };
