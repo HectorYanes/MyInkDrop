@@ -8,7 +8,7 @@ const {
   sanitizeFileName,
   titleFromHtml,
   titleFromMarkdown,
-} = require("../src/transfer");
+} = require("../src/core/transfer");
 
 test("takes the first heading as the markdown title", () => {
   assert.equal(titleFromMarkdown("# Hello\n\nBody", "notes"), "Hello");

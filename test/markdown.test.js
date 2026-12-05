@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const { escapeHtml, renderMarkdown } = require("../src/markdown");
+const { escapeHtml, renderMarkdown } = require("../src/core/markdown");
 
 test("escapes raw HTML instead of passing it through", () => {
   assert.equal(escapeHtml('<script>alert("x")</script>'), "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
@@ -76,7 +76,7 @@ test("handles empty input", () => {
 });
 
 test("exposes only window.markdown when loaded as a classic script", () => {
-  const source = fs.readFileSync(require.resolve("../src/markdown"), "utf8");
+  const source = fs.readFileSync(require.resolve("../src/core/markdown"), "utf8");
   const sandbox = { window: {} };
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox);

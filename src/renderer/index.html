@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <title>Noteworthy</title>
-    <script src="../theme.js"></script>
-    <script src="../preferences.js"></script>
+    <script src="./lib/theme.js"></script>
+    <script src="./lib/preferences.js"></script>
     <script>
       (() => {
         const theme = window.noteworthyTheme;
@@ -33,8 +33,26 @@
     <div id="noteworthy" class="app">
       <aside class="sidebar">
         <header class="sidebar-header">
-          <h1>Noteworthy</h1>
+          <span class="brand">
+            <img class="brand-logo" src="../../assets/noteworthy-mark.png" alt="" aria-hidden="true" />
+            <span class="brand-name">Noteworthy</span>
+          </span>
+          <button
+            id="menu-button"
+            class="menu-button"
+            type="button"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="app-menu"
+            aria-label="Application menu"
+            title="Menu"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+            </svg>
+          </button>
         </header>
+        <div id="app-menu" class="app-menu" role="menu" aria-label="Application menu" hidden></div>
 
         <nav class="sidebar-nav" aria-label="Library">
           <section class="sidebar-section">
@@ -59,19 +77,6 @@
             <div id="tag-list" class="sidebar-list"></div>
           </section>
         </nav>
-
-        <footer class="sidebar-footer">
-          <select id="import-select" aria-label="Import notes">
-            <option value="">Import…</option>
-            <option value="markdown">Markdown…</option>
-            <option value="html">HTML…</option>
-          </select>
-          <select id="theme-select" aria-label="Theme">
-            <option value="system">Theme: System</option>
-            <option value="light">Theme: Light</option>
-            <option value="dark">Theme: Dark</option>
-          </select>
-        </footer>
       </aside>
 
       <section class="note-list" aria-label="Notes">
@@ -151,10 +156,18 @@
         </section>
       </main>
     </div>
-    <script src="../markdown.js"></script>
-    <script src="../note-view.js"></script>
-    <script src="../editor-mode.js"></script>
-    <script src="../shortcuts.js"></script>
+    <dialog id="info-dialog" class="info-dialog">
+      <h2 id="info-dialog-title" class="info-dialog-title"></h2>
+      <div id="info-dialog-body" class="info-dialog-body"></div>
+      <form method="dialog">
+        <button type="submit" class="info-dialog-close">Close</button>
+      </form>
+    </dialog>
+    <script src="../core/markdown.js"></script>
+    <script src="./lib/note-view.js"></script>
+    <script src="./lib/editor-mode.js"></script>
+    <script src="./lib/shortcuts.js"></script>
+    <script src="./lib/app-menu.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

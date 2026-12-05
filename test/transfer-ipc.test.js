@@ -1,9 +1,9 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { DocumentStore } = require("../src/documents");
-const { NotesService } = require("../src/notes-service");
-const { TRANSFER_CHANNELS, registerTransferHandlers } = require("../src/transfer-ipc");
+const { DocumentStore } = require("../src/core/documents");
+const { NotesService } = require("../src/core/notes-service");
+const { TRANSFER_CHANNELS, registerTransferHandlers } = require("../src/main/transfer-ipc");
 
 function createHarness() {
   const handlers = new Map();

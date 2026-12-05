@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const test = require("node:test");
 
-const { start } = require("../src/shell");
+const { start } = require("../src/main/shell");
 
 test("starting the shell opens this app's renderer", () => {
   const calls = [];
@@ -26,4 +26,9 @@ test("starting the shell opens this app's renderer", () => {
   });
   const document = fs.readFileSync(calls[1], "utf8");
   assert.match(document, /id="noteworthy"/);
+  assert.match(document, /class="brand-name"/);
+  assert.match(document, /id="menu-button"/);
+  assert.match(document, /id="app-menu"/);
+  assert.match(document, /id="info-dialog"/);
+  assert.match(document, /app-menu\.js/);
 });

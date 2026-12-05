@@ -8,7 +8,7 @@ const {
   sanitizeFileName,
   titleFromHtml,
   titleFromMarkdown,
-} = require("./transfer");
+} = require("../core/transfer");
 
 const TRANSFER_CHANNELS = [
   "transfer:import-markdown",

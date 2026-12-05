@@ -1,9 +1,9 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { DocumentStore } = require("../src/documents");
-const { NotesService } = require("../src/notes-service");
-const { CHANNELS, registerDocumentHandlers } = require("../src/ipc");
+const { DocumentStore } = require("../src/core/documents");
+const { NotesService } = require("../src/core/notes-service");
+const { CHANNELS, registerDocumentHandlers } = require("../src/main/ipc");
 
 function createBridge() {
   const handlers = new Map();

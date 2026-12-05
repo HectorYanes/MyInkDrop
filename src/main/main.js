@@ -1,13 +1,14 @@
 const path = require("node:path");
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
 
-const { DocumentStore } = require("./documents");
-const { NotesService } = require("./notes-service");
+const { DocumentStore } = require("../core/documents");
+const { NotesService } = require("../core/notes-service");
 const { registerDocumentHandlers } = require("./ipc");
 const { registerTransferHandlers } = require("./transfer-ipc");
 const { createPrinter } = require("./note-printer");
-const { CommandRegistry } = require("./commands");
-const { PluginHost } = require("./plugins");
+const { CommandRegistry } = require("../core/commands");
+const { PluginHost } = require("../core/plugins");
+const { registerAppHandlers } = require("./app-ipc");
 const { start } = require("./shell");
 const { copyMissingUserData } = require("./user-data");
 
@@ -57,10 +58,18 @@ async function openShell() {
   }
   await pluginHost.activateAll();
 
+  registerAppHandlers({
+    ipcMain,
+    plugins: pluginHost,
+    appVersion: app.getVersion(),
+    windowFromEvent: (event) => BrowserWindow.fromWebContents(event.sender),
+  });
+
   return start({
     createWindow(options) {
       const window = new BrowserWindow({
         ...options,
+        icon: path.join(__dirname, "..", "..", "assets", "noteworthy-app-icon.png"),
         webPreferences: {
           contextIsolation: true,
           nodeIntegration: false,
@@ -83,7 +92,10 @@ function closeStore() {
   }
 }
 
-app.whenReady().then(openShell);
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  return openShell();
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {

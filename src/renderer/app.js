@@ -4,6 +4,7 @@ const view = window.noteworthyNotes;
 const editorModeApi = window.noteworthyEditorMode;
 const shortcuts = window.noteworthyShortcuts;
 const preferences = window.noteworthyPreferences;
+const appMenuApi = window.noteworthyAppMenu;
 const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
 
 const STATUS_ITEMS = [
@@ -39,10 +40,13 @@ const elements = {
   noteTags: document.getElementById("note-tags"),
   tagInput: document.getElementById("tag-input"),
   newNote: document.getElementById("new-note"),
-  importSelect: document.getElementById("import-select"),
   exportSelect: document.getElementById("export-select"),
-  themeSelect: document.getElementById("theme-select"),
   statusLine: document.getElementById("status-line"),
+  menuButton: document.getElementById("menu-button"),
+  appMenu: document.getElementById("app-menu"),
+  infoDialog: document.getElementById("info-dialog"),
+  infoDialogTitle: document.getElementById("info-dialog-title"),
+  infoDialogBody: document.getElementById("info-dialog-body"),
 };
 
 const state = {
@@ -57,6 +61,8 @@ const state = {
 };
 
 let saving = Promise.resolve();
+let lastField;
+const menuState = { plugins: [] };
 
 function reportError(error) {
   setStatus(error?.message ?? String(error), "error");
@@ -89,8 +95,6 @@ function applyTheme(mode, { persist = true } = {}) {
       localStorage.setItem(THEME_STORAGE_KEY, normalized);
     } catch {}
   }
-
-  elements.themeSelect.value = normalized;
 }
 
 function applyEditorMode(mode, { persist = true } = {}) {
@@ -119,6 +123,272 @@ function renderNoteMeta(note) {
 
 function toggleDistractionFree() {
   elements.app.classList.toggle("distraction");
+}
+
+function buildMenuModel() {
+  return appMenuApi.buildMenu({
+    isMac,
+    editorMode: state.editorMode,
+    themeMode: currentThemeMode(),
+    distractionFree: elements.app.classList.contains("distraction"),
+    hasNote: Boolean(state.selectedNote),
+    filterKind: state.filter.kind,
+    filterValue: state.filter.value,
+    notebooks: state.notebooks,
+    plugins: menuState.plugins,
+  });
+}
+
+function menuCheck() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("menu-check");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M3.5 8.5l3 3 6-7");
+  svg.append(path);
+  return svg;
+}
+
+function renderMenuEntry(entry) {
+  if (entry.type === "separator") {
+    const separator = document.createElement("div");
+    separator.className = "menu-separator";
+    separator.setAttribute("role", "separator");
+    return separator;
+  }
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "menu-entry";
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "menu-item";
+  button.setAttribute("role", "menuitem");
+
+  if (entry.checked !== undefined) {
+    const mark = document.createElement("span");
+    mark.className = "menu-mark";
+    if (entry.checked) {
+      mark.append(menuCheck());
+    }
+    button.append(mark);
+  }
+
+  const label = document.createElement("span");
+  label.className = "menu-label";
+  label.textContent = entry.label ?? "";
+  button.append(label);
+
+  if (entry.shortcut) {
+    const shortcut = document.createElement("span");
+    shortcut.className = "menu-shortcut";
+    shortcut.textContent = entry.shortcut;
+    button.append(shortcut);
+  }
+
+  if (entry.disabled) {
+    button.disabled = true;
+  } else if (entry.id && !entry.submenu) {
+    button.dataset.menuId = entry.id;
+  }
+
+  if (entry.submenu) {
+    button.setAttribute("aria-haspopup", "true");
+
+    const chevron = document.createElement("span");
+    chevron.className = "menu-chevron";
+    chevron.setAttribute("aria-hidden", "true");
+    chevron.textContent = "›";
+    button.append(chevron);
+
+    const submenu = document.createElement("div");
+    submenu.className = "menu-submenu";
+    submenu.setAttribute("role", "menu");
+    submenu.append(...entry.submenu.map(renderMenuEntry));
+
+    wrapper.append(button, submenu);
+    return wrapper;
+  }
+
+  wrapper.append(button);
+  return wrapper;
+}
+
+function renderMenu() {
+  elements.appMenu.replaceChildren(
+    ...buildMenuModel().map((group) =>
+      renderMenuEntry({
+        id: group.id,
+        label: group.label,
+        submenu: group.items,
+      }),
+    ),
+  );
+}
+
+async function openMenu() {
+  try {
+    menuState.plugins = await api.listPlugins();
+  } catch {
+    menuState.plugins = [];
+  }
+  renderMenu();
+  elements.appMenu.hidden = false;
+  elements.menuButton.setAttribute("aria-expanded", "true");
+}
+
+function closeMenu() {
+  elements.appMenu.hidden = true;
+  elements.menuButton.setAttribute("aria-expanded", "false");
+}
+
+function toggleMenu() {
+  if (elements.appMenu.hidden) {
+    openMenu().catch(reportError);
+  } else {
+    closeMenu();
+  }
+}
+
+function editorField() {
+  return lastField ?? elements.noteBody;
+}
+
+function execField(command) {
+  const field = editorField();
+  field.focus();
+  document.execCommand(command);
+}
+
+function formatSelection(prefix, suffix, placeholder) {
+  const field = elements.noteBody;
+  field.focus();
+  const result = appMenuApi.applyFormat(
+    field.value,
+    field.selectionStart,
+    field.selectionEnd,
+    prefix,
+    suffix,
+    placeholder,
+  );
+  field.value = result.value;
+  field.setSelectionRange(result.selectionStart, result.selectionEnd);
+  field.dispatchEvent(new Event("input"));
+}
+
+function showInfoDialog(title, nodes) {
+  elements.infoDialogTitle.textContent = title;
+  elements.infoDialogBody.replaceChildren(...nodes);
+  if (typeof elements.infoDialog.showModal === "function") {
+    elements.infoDialog.showModal();
+  }
+}
+
+function showShortcuts() {
+  const list = document.createElement("dl");
+  list.className = "shortcut-list";
+
+  const rows = [
+    ["Toggle editor/preview", isMac ? "⌘E" : "Ctrl+E"],
+    ["Split view", isMac ? "⌘P" : "Ctrl+P"],
+    ["Distraction-free", isMac ? "⇧⌘D" : "Ctrl+Shift+D"],
+  ];
+  for (const [label, keys] of rows) {
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const value = document.createElement("dd");
+    value.textContent = keys;
+    list.append(term, value);
+  }
+
+  showInfoDialog("Keyboard Shortcuts", [list]);
+}
+
+async function showAbout() {
+  const info = await api.getAppInfo();
+  const line = document.createElement("p");
+  line.textContent = `${info.name} ${info.version}`;
+  const muted = document.createElement("p");
+  muted.className = "dialog-muted";
+  muted.textContent = "A local-first Markdown notebook.";
+  showInfoDialog("About Noteworthy", [line, muted]);
+}
+
+async function runMenuAction(id) {
+  switch (id) {
+    case "new-note":
+      return createNote();
+    case "import-markdown":
+      return importNotes("markdown");
+    case "import-html":
+      return importNotes("html");
+    case "export-markdown":
+      return exportNote("markdown");
+    case "export-html":
+      return exportNote("html");
+    case "export-pdf":
+      return exportNote("pdf");
+    case "print-note":
+      return exportNote("print");
+    case "undo":
+      return execField("undo");
+    case "redo":
+      return execField("redo");
+    case "cut":
+      return execField("cut");
+    case "copy":
+      return execField("copy");
+    case "select-all": {
+      const field = editorField();
+      field.focus();
+      field.select();
+      return undefined;
+    }
+    case "format-bold":
+      return formatSelection("**", "**", "bold text");
+    case "format-italic":
+      return formatSelection("_", "_", "italic text");
+    case "format-code":
+      return formatSelection("`", "`", "code");
+    case "format-link":
+      return formatSelection("[", "](url)", "text");
+    case "mode-edit":
+      return applyEditorMode("edit");
+    case "mode-split":
+      return applyEditorMode("split");
+    case "mode-view":
+      return applyEditorMode("view");
+    case "toggle-mode":
+      return applyEditorMode(editorModeApi.toggleMode(state.editorMode));
+    case "distraction-free":
+      return toggleDistractionFree();
+    case "theme-system":
+      return applyTheme("system");
+    case "theme-light":
+      return applyTheme("light");
+    case "theme-dark":
+      return applyTheme("dark");
+    case "navigate-all":
+      return selectFilter("all", undefined);
+    case "window-minimize":
+      return api.windowCommand("minimize");
+    case "window-toggle-devtools":
+      return api.windowCommand("toggle-devtools");
+    case "window-reload":
+      return api.windowCommand("reload");
+    case "window-close":
+      return api.windowCommand("close");
+    case "help-shortcuts":
+      return showShortcuts();
+    case "help-about":
+      return showAbout();
+    default:
+      if (id.startsWith("navigate-book:")) {
+        return selectFilter("book", id.slice("navigate-book:".length));
+      }
+      return undefined;
+  }
 }
 
 function visibleNotes() {
@@ -534,13 +804,6 @@ elements.tagInput.addEventListener("keydown", (event) => {
 elements.newNote.addEventListener("click", () => {
   createNote().catch(reportError);
 });
-elements.importSelect.addEventListener("change", () => {
-  const kind = elements.importSelect.value;
-  elements.importSelect.value = "";
-  if (kind) {
-    importNotes(kind).catch(reportError);
-  }
-});
 elements.exportSelect.addEventListener("change", () => {
   const kind = elements.exportSelect.value;
   elements.exportSelect.value = "";
@@ -548,11 +811,37 @@ elements.exportSelect.addEventListener("change", () => {
     exportNote(kind).catch(reportError);
   }
 });
-elements.themeSelect.addEventListener("change", () => {
-  applyTheme(elements.themeSelect.value);
+elements.menuButton.addEventListener("click", toggleMenu);
+elements.appMenu.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-menu-id]");
+  if (!button || button.disabled) {
+    return;
+  }
+  const id = button.dataset.menuId;
+  closeMenu();
+  runMenuAction(id).catch(reportError);
+});
+for (const field of [elements.noteTitle, elements.noteBody]) {
+  field.addEventListener("focus", () => {
+    lastField = field;
+  });
+}
+document.addEventListener("pointerdown", (event) => {
+  if (elements.appMenu.hidden) {
+    return;
+  }
+  if (elements.appMenu.contains(event.target) || elements.menuButton.contains(event.target)) {
+    return;
+  }
+  closeMenu();
 });
 
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !elements.appMenu.hidden) {
+    closeMenu();
+    elements.menuButton.focus();
+    return;
+  }
   const action = shortcuts.resolveShortcut(event, { isMac });
   if (!action) {
     return;

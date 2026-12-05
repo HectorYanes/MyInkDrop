@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { CommandRegistry } = require("../src/commands");
+const { CommandRegistry } = require("../src/core/commands");
 
 test("registers and executes commands", () => {
   const registry = new CommandRegistry();

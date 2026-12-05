@@ -4,8 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
-const { CommandRegistry } = require("../src/commands");
-const { PluginHost, satisfiesEngine } = require("../src/plugins");
+const { CommandRegistry } = require("../src/core/commands");
+const { PluginHost, satisfiesEngine } = require("../src/core/plugins");
 
 function createHost(appVersion = "1.4.0") {
   const commands = new CommandRegistry();

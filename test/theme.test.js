@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 
-const { THEME_MODES, normalizeThemeMode, resolveTheme } = require("../src/theme");
+const { THEME_MODES, normalizeThemeMode, resolveTheme } = require("../src/renderer/lib/theme");
 
 test("normalizes unknown theme modes to system", () => {
   assert.deepEqual(THEME_MODES, ["system", "light", "dark"]);
@@ -31,8 +31,8 @@ test("applies the theme before the stylesheet loads", () => {
     "utf8",
   );
 
-  const themeModule = html.indexOf("../theme.js");
-  const preferencesModule = html.indexOf("../preferences.js");
+  const themeModule = html.indexOf("./lib/theme.js");
+  const preferencesModule = html.indexOf("./lib/preferences.js");
   const inlineTheme = html.indexOf("noteworthy-theme");
   const stylesheet = html.indexOf("styles.css");
 

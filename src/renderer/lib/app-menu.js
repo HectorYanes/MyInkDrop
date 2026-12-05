@@ -1,0 +1,159 @@
+(function (global) {
+  "use strict";
+
+  function separator() {
+    return { type: "separator" };
+  }
+
+  function shortcutLabel(isMac, key) {
+    if (isMac) {
+      return key === "shift+d" ? "⇧⌘D" : `⌘${key.toUpperCase()}`;
+    }
+    return key === "shift+d" ? "Ctrl+Shift+D" : `Ctrl+${key.toUpperCase()}`;
+  }
+
+  function buildMenu({
+    isMac = false,
+    editorMode = "split",
+    themeMode = "system",
+    distractionFree = false,
+    hasNote = false,
+    filterKind = "all",
+    filterValue = undefined,
+    notebooks = [],
+    plugins = [],
+  } = {}) {
+    const noNote = !hasNote;
+
+    const file = [
+      { id: "new-note", label: "New Note" },
+      separator(),
+      { id: "import-markdown", label: "Import Markdown…" },
+      { id: "import-html", label: "Import HTML…" },
+      separator(),
+      { id: "export-markdown", label: "Export Markdown…", disabled: noNote },
+      { id: "export-html", label: "Export HTML…", disabled: noNote },
+      { id: "export-pdf", label: "Export PDF…", disabled: noNote },
+      { id: "print-note", label: "Print…", disabled: noNote },
+    ];
+
+    const edit = [
+      { id: "undo", label: "Undo", disabled: noNote },
+      { id: "redo", label: "Redo", disabled: noNote },
+      separator(),
+      { id: "cut", label: "Cut", disabled: noNote },
+      { id: "copy", label: "Copy", disabled: noNote },
+      { id: "select-all", label: "Select All", disabled: noNote },
+    ];
+
+    const format = [
+      { id: "format-bold", label: "Bold", disabled: noNote },
+      { id: "format-italic", label: "Italic", disabled: noNote },
+      { id: "format-code", label: "Inline Code", disabled: noNote },
+      { id: "format-link", label: "Link", disabled: noNote },
+    ];
+
+    const view = [
+      { id: "mode-edit", label: "Editor", checked: editorMode === "edit" },
+      { id: "mode-split", label: "Split", checked: editorMode === "split" },
+      { id: "mode-view", label: "Preview", checked: editorMode === "view" },
+      separator(),
+      {
+        id: "toggle-mode",
+        label: "Toggle Editor/Preview",
+        shortcut: shortcutLabel(isMac, "e"),
+      },
+      separator(),
+      {
+        id: "distraction-free",
+        label: "Distraction Free",
+        checked: distractionFree,
+        shortcut: shortcutLabel(isMac, "shift+d"),
+      },
+      separator(),
+      {
+        id: "theme",
+        label: "Theme",
+        submenu: [
+          { id: "theme-system", label: "System", checked: themeMode === "system" },
+          { id: "theme-light", label: "Light", checked: themeMode === "light" },
+          { id: "theme-dark", label: "Dark", checked: themeMode === "dark" },
+        ],
+      },
+    ];
+
+    const navigate = [
+      { id: "navigate-all", label: "All Notes", checked: filterKind === "all" },
+    ];
+    if (notebooks.length > 0) {
+      navigate.push(separator());
+      for (const notebook of notebooks) {
+        navigate.push({
+          id: `navigate-book:${notebook._id}`,
+          label: notebook.name,
+          checked: filterKind === "book" && filterValue === notebook._id,
+        });
+      }
+    }
+
+    const pluginItems =
+      plugins.length === 0
+        ? [{ id: "plugins-empty", label: "No plugins loaded", disabled: true }]
+        : plugins.map((plugin) => ({
+            id: `plugin:${plugin.name}`,
+            label: plugin.error
+              ? `${plugin.name} — ${plugin.error}`
+              : `${plugin.name} ${plugin.version}`,
+            checked: Boolean(plugin.active),
+            disabled: true,
+          }));
+
+    const windowItems = [
+      { id: "window-minimize", label: "Minimize" },
+      { id: "window-toggle-devtools", label: "Toggle Developer Tools" },
+      { id: "window-reload", label: "Reload" },
+      separator(),
+      { id: "window-close", label: "Close Window" },
+    ];
+
+    const help = [
+      { id: "help-shortcuts", label: "Keyboard Shortcuts" },
+      { id: "help-about", label: "About Noteworthy" },
+    ];
+
+    return [
+      { id: "file", label: "File", items: file },
+      { id: "edit", label: "Edit", items: edit },
+      { id: "format", label: "Format", items: format },
+      { id: "view", label: "View", items: view },
+      { id: "navigate", label: "Navigate", items: navigate },
+      { id: "plugins", label: "Plugins", items: pluginItems },
+      { id: "window", label: "Window", items: windowItems },
+      { id: "help", label: "Help", items: help },
+    ];
+  }
+
+  function applyFormat(value, start, end, prefix, suffix = prefix, placeholder = "") {
+    const text = String(value ?? "");
+    const from = Math.max(0, Math.min(Number(start) || 0, text.length));
+    const to = Math.max(from, Math.min(Number(end) || from, text.length));
+    const selected = text.slice(from, to) || placeholder;
+    const nextValue = text.slice(0, from) + prefix + selected + suffix + text.slice(to);
+
+    return {
+      value: nextValue,
+      selectionStart: from + prefix.length,
+      selectionEnd: from + prefix.length + selected.length,
+    };
+  }
+
+  const api = { applyFormat, buildMenu };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  }
+
+  if (global) {
+    global.noteworthyAppMenu = api;
+  }
+})(typeof window !== "undefined" ? window : undefined);
