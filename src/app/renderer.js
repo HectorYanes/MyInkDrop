@@ -1,0 +1,448 @@
+const api = window.noteworthy;
+const themeApi = window.noteworthyTheme;
+const editorModeApi = window.noteworthyEditorMode;
+const shortcuts = window.noteworthyShortcuts;
+const preferences = window.noteworthyPreferences;
+const { createStore } = window.noteworthyStore;
+
+const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
+
+const elements = {
+  app: document.getElementById("noteworthy"),
+  allNotes: document.getElementById("all-notes"),
+  allNotesCount: document.getElementById("all-notes-count"),
+  notebooks: document.getElementById("notebooks"),
+  statusList: document.getElementById("status-list"),
+  tagList: document.getElementById("tag-list"),
+  notes: document.getElementById("notes"),
+  notebookTitle: document.getElementById("notebook-title"),
+  noteCount: document.getElementById("note-count"),
+  noteSearch: document.getElementById("note-search"),
+  editorEmpty: document.getElementById("editor-empty"),
+  editorPanel: document.getElementById("editor-panel"),
+  splitView: document.getElementById("split-view"),
+  noteTitle: document.getElementById("note-title"),
+  noteBody: document.getElementById("note-body"),
+  preview: document.getElementById("preview"),
+  noteBook: document.getElementById("note-book"),
+  noteCreated: document.getElementById("note-created"),
+  noteUpdated: document.getElementById("note-updated"),
+  modeButtons: Array.from(document.querySelectorAll(".mode-toggle button")),
+  pinToggle: document.getElementById("pin-toggle"),
+  statusSelect: document.getElementById("note-status"),
+  noteTags: document.getElementById("note-tags"),
+  tagInput: document.getElementById("tag-input"),
+  newNote: document.getElementById("new-note"),
+  exportSelect: document.getElementById("export-select"),
+  statusLine: document.getElementById("status-line"),
+  menuButton: document.getElementById("menu-button"),
+  appMenu: document.getElementById("app-menu"),
+  infoDialog: document.getElementById("info-dialog"),
+  infoDialogTitle: document.getElementById("info-dialog-title"),
+  infoDialogBody: document.getElementById("info-dialog-body"),
+};
+
+const store = createStore({
+  notebooks: [],
+  allNotes: [],
+  tags: [],
+  filter: { kind: "all", value: undefined },
+  query: "",
+  editorMode: "split",
+  selectedNote: undefined,
+  saveTimer: undefined,
+});
+
+const views = {};
+let saving = Promise.resolve();
+
+const THEME_STORAGE_KEY = "noteworthy-theme";
+const MODE_STORAGE_KEY = "noteworthy-editor-mode";
+const LEGACY_MODE_STORAGE_KEY = "myinkdrop-editor-mode";
+const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+function currentThemeMode() {
+  return themeApi.normalizeThemeMode(document.documentElement.dataset.themeMode);
+}
+
+function applyTheme(mode, { persist = true } = {}) {
+  const normalized = themeApi.normalizeThemeMode(mode);
+  const resolved = themeApi.resolveTheme(normalized, colorScheme.matches);
+
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.dataset.themeMode = normalized;
+
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, normalized);
+    } catch {}
+  }
+}
+
+function setStatus(message, kind = "info") {
+  elements.statusLine.textContent = message;
+  elements.statusLine.dataset.kind = kind;
+}
+
+function reportError(error) {
+  setStatus(error?.message ?? String(error), "error");
+}
+
+function toggleDistractionFree() {
+  elements.app.classList.toggle("distraction");
+}
+
+function updateNoteInList(note) {
+  const state = store.get();
+  const allNotes = state.allNotes.slice();
+  const index = allNotes.findIndex((item) => item._id === note._id);
+  if (index >= 0) {
+    allNotes[index] = note;
+  }
+
+  const patch = { allNotes };
+  if (state.selectedNote && state.selectedNote._id === note._id) {
+    patch.selectedNote = note;
+    views.editor.renderMeta(note);
+  }
+  store.set(patch);
+  views.library.render();
+  views.notes.render();
+}
+
+function enqueueSave(noteId, title, body) {
+  saving = saving
+    .then(async () => {
+      const state = store.get();
+      const current =
+        state.selectedNote && state.selectedNote._id === noteId
+          ? state.selectedNote
+          : await api.getNote(noteId);
+      const saved = await api.saveNote({ ...current, title, body });
+      const latest = store.get();
+      if (latest.selectedNote && latest.selectedNote._id === noteId) {
+        store.set({ selectedNote: saved });
+      }
+      updateNoteInList(saved);
+    })
+    .catch(reportError);
+  return saving;
+}
+
+function scheduleSave() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  clearTimeout(state.saveTimer);
+  const noteId = state.selectedNote._id;
+  const { title, body } = views.editor.read();
+  const saveTimer = setTimeout(() => {
+    store.set({ saveTimer: undefined });
+    enqueueSave(noteId, title, body);
+  }, 400);
+  store.set({ saveTimer });
+}
+
+async function flushSave() {
+  const state = store.get();
+  if (state.saveTimer) {
+    clearTimeout(state.saveTimer);
+    store.set({ saveTimer: undefined });
+    if (state.selectedNote) {
+      const { title, body } = views.editor.read();
+      enqueueSave(state.selectedNote._id, title, body);
+    }
+  }
+  await saving;
+}
+
+function onBodyInput() {
+  views.preview.render(elements.noteBody.value);
+  scheduleSave();
+}
+
+async function openNote(id) {
+  await flushSave();
+  const note = await api.getNote(id);
+  store.set({ selectedNote: note });
+  views.editor.populate(note);
+  views.preview.render(note.body);
+  views.tags.render();
+  views.notes.render();
+}
+
+async function selectFilter(kind, value) {
+  await flushSave();
+  store.set({ filter: { kind, value } });
+  views.library.render();
+  views.notes.render();
+}
+
+async function createNote() {
+  await flushSave();
+  const state = store.get();
+  const bookId =
+    state.filter.kind === "book"
+      ? state.filter.value
+      : (state.notebooks[0]?._id ?? "book:inbox");
+  const note = await api.createNote({ bookId });
+  store.set({ allNotes: [note, ...store.get().allNotes] });
+  const current = store.get();
+  if (!(current.filter.kind === "book" && current.filter.value === bookId)) {
+    store.set({ filter: { kind: "book", value: bookId } });
+  }
+  views.library.render();
+  await openNote(note._id);
+}
+
+async function togglePin() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  await flushSave();
+  const updated = await api.setPinned(state.selectedNote._id, !state.selectedNote.pinned);
+  store.set({ selectedNote: updated });
+  views.editor.setPin(updated.pinned);
+  updateNoteInList(updated);
+}
+
+async function changeStatus() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  await flushSave();
+  const updated = await api.setStatus(state.selectedNote._id, elements.statusSelect.value);
+  store.set({ selectedNote: updated });
+  updateNoteInList(updated);
+}
+
+async function addTagFromInput() {
+  const name = elements.tagInput.value.trim();
+  const state = store.get();
+  if (!name || !state.selectedNote) {
+    return;
+  }
+  await flushSave();
+  const updated = await api.addTag(state.selectedNote._id, name);
+  store.set({ selectedNote: updated });
+  elements.tagInput.value = "";
+  store.set({ tags: await api.listTags() });
+  updateNoteInList(updated);
+  views.tags.render();
+}
+
+async function removeTag(tagId) {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  await flushSave();
+  const updated = await api.removeTag(state.selectedNote._id, tagId);
+  store.set({ selectedNote: updated });
+  updateNoteInList(updated);
+  views.tags.render();
+}
+
+async function refreshLibrary() {
+  store.set({
+    allNotes: await api.listNotes({}),
+    tags: await api.listTags(),
+  });
+}
+
+async function importNotes(kind) {
+  await flushSave();
+  const state = store.get();
+  const bookId = state.filter.kind === "book" ? state.filter.value : "book:inbox";
+  const notes =
+    kind === "html"
+      ? await api.importHtml({ bookId })
+      : await api.importMarkdown({ bookId });
+
+  if (notes.length === 0) {
+    setStatus("Import canceled", "info");
+    return;
+  }
+
+  await refreshLibrary();
+  store.set({ filter: { kind: "book", value: bookId } });
+  views.library.render();
+  await openNote(notes[0]._id);
+  setStatus(`Imported ${notes.length} note${notes.length === 1 ? "" : "s"}`, "info");
+}
+
+async function exportNote(kind) {
+  const state = store.get();
+  if (!state.selectedNote) {
+    setStatus("Select a note first", "info");
+    return;
+  }
+  await flushSave();
+  const noteId = state.selectedNote._id;
+
+  if (kind === "print") {
+    const result = await api.printNote(noteId);
+    setStatus(
+      result.printed ? "Sent to printer" : `Print failed: ${result.failureReason ?? "unknown"}`,
+      result.printed ? "info" : "error",
+    );
+    return;
+  }
+
+  const result =
+    kind === "html"
+      ? await api.exportHtml(noteId)
+      : kind === "pdf"
+        ? await api.exportPdf(noteId)
+        : await api.exportMarkdown(noteId);
+
+  setStatus(result.saved ? `Saved to ${result.filePath}` : "Export canceled", "info");
+}
+
+async function runMenuAction(id) {
+  switch (id) {
+    case "new-note":
+      return createNote();
+    case "import-markdown":
+      return importNotes("markdown");
+    case "import-html":
+      return importNotes("html");
+    case "export-markdown":
+      return exportNote("markdown");
+    case "export-html":
+      return exportNote("html");
+    case "export-pdf":
+      return exportNote("pdf");
+    case "print-note":
+      return exportNote("print");
+    case "undo":
+      return views.editor.exec("undo");
+    case "redo":
+      return views.editor.exec("redo");
+    case "cut":
+      return views.editor.exec("cut");
+    case "copy":
+      return views.editor.exec("copy");
+    case "select-all":
+      return views.editor.selectAll();
+    case "format-bold":
+      return views.editor.formatSelection("**", "**", "bold text");
+    case "format-italic":
+      return views.editor.formatSelection("_", "_", "italic text");
+    case "format-code":
+      return views.editor.formatSelection("`", "`", "code");
+    case "format-link":
+      return views.editor.formatSelection("[", "](url)", "text");
+    case "mode-edit":
+      return views.editor.applyMode("edit");
+    case "mode-split":
+      return views.editor.applyMode("split");
+    case "mode-view":
+      return views.editor.applyMode("view");
+    case "toggle-mode":
+      return views.editor.applyMode(editorModeApi.toggleMode(store.get().editorMode));
+    case "distraction-free":
+      return toggleDistractionFree();
+    case "theme-system":
+      return applyTheme("system");
+    case "theme-light":
+      return applyTheme("light");
+    case "theme-dark":
+      return applyTheme("dark");
+    case "navigate-all":
+      return selectFilter("all", undefined);
+    case "window-minimize":
+      return api.windowCommand("minimize");
+    case "window-toggle-devtools":
+      return api.windowCommand("toggle-devtools");
+    case "window-reload":
+      return api.windowCommand("reload");
+    case "window-close":
+      return api.windowCommand("close");
+    case "help-shortcuts":
+      return views.menu.showShortcuts();
+    case "help-about":
+      return views.menu.showAbout();
+    default:
+      if (id.startsWith("navigate-book:")) {
+        return selectFilter("book", id.slice("navigate-book:".length));
+      }
+      return undefined;
+  }
+}
+
+const actions = {
+  addTagFromInput,
+  changeStatus,
+  createNote,
+  currentThemeMode,
+  exportNote,
+  flushSave,
+  importNotes,
+  onBodyInput,
+  openNote,
+  removeTag,
+  runMenuAction,
+  scheduleSave,
+  selectFilter,
+  togglePin,
+};
+
+const context = { api, elements, store, isMac, reportError, setStatus, actions };
+
+views.preview = window.noteworthyPreviewView.mount(context);
+views.editor = window.noteworthyEditorView.mount(context);
+views.notes = window.noteworthyNotesView.mount(context);
+views.library = window.noteworthyLibraryView.mount(context);
+views.tags = window.noteworthyTagsView.mount(context);
+views.menu = window.noteworthyMenuView.mount(context);
+views.transfer = window.noteworthyTransferView.mount(context);
+
+document.addEventListener("keydown", (event) => {
+  const action = shortcuts.resolveShortcut(event, { isMac });
+  if (!action) {
+    return;
+  }
+  event.preventDefault();
+
+  if (action === shortcuts.ACTIONS.toggleMode) {
+    views.editor.applyMode(editorModeApi.toggleMode(store.get().editorMode));
+  } else if (action === shortcuts.ACTIONS.split) {
+    views.editor.applyMode("split");
+  } else if (action === shortcuts.ACTIONS.distractionFree) {
+    toggleDistractionFree();
+  }
+});
+
+const onColorSchemeChange = () => {
+  if (currentThemeMode() === "system") {
+    applyTheme("system", { persist: false });
+  }
+};
+if (typeof colorScheme.addEventListener === "function") {
+  colorScheme.addEventListener("change", onColorSchemeChange);
+} else {
+  colorScheme.addListener(onColorSchemeChange);
+}
+
+async function init() {
+  let storedMode = "split";
+  try {
+    storedMode =
+      preferences?.readPreference(localStorage, MODE_STORAGE_KEY, LEGACY_MODE_STORAGE_KEY) ??
+      storedMode;
+  } catch {}
+  views.editor.applyMode(storedMode, { persist: false });
+
+  store.set({ notebooks: await api.listNotebooks() });
+  await refreshLibrary();
+  views.library.render();
+  views.notes.render();
+}
+
+applyTheme(currentThemeMode(), { persist: false });
+
+init().catch(reportError);
