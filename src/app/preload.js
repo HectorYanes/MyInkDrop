@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld("noteworthy", {
   saveNote: (note) => ipcRenderer.invoke("documents:save-note", note),
   setPinned: (id, pinned) => ipcRenderer.invoke("documents:set-pinned", { id, pinned }),
   setStatus: (id, status) => ipcRenderer.invoke("documents:set-status", { id, status }),
+  trashNotes: (ids) => ipcRenderer.invoke("documents:trash-notes", ids),
+  emptyTrash: () => ipcRenderer.invoke("documents:empty-trash"),
+  moveNotesToBook: (ids, bookId) =>
+    ipcRenderer.invoke("documents:move-notes-to-book", { ids, bookId }),
   listTags: () => ipcRenderer.invoke("documents:list-tags"),
   addTag: (noteId, name) => ipcRenderer.invoke("documents:add-tag", { noteId, name }),
   removeTag: (noteId, tagId) => ipcRenderer.invoke("documents:remove-tag", { noteId, tagId }),

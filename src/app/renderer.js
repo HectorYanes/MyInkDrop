@@ -15,12 +15,14 @@ const elements = {
   app: document.getElementById("noteworthy"),
   allNotes: document.getElementById("all-notes"),
   allNotesCount: document.getElementById("all-notes-count"),
+  trash: document.getElementById("trash"),
   notebooks: document.getElementById("notebooks"),
   statusList: document.getElementById("status-list"),
   tagList: document.getElementById("tag-list"),
   notes: document.getElementById("notes"),
   notebookTitle: document.getElementById("notebook-title"),
   noteCount: document.getElementById("note-count"),
+  emptyTrash: document.getElementById("empty-trash"),
   noteSearch: document.getElementById("note-search"),
   editorEmpty: document.getElementById("editor-empty"),
   editorPanel: document.getElementById("editor-panel"),
@@ -33,6 +35,9 @@ const elements = {
   noteUpdated: document.getElementById("note-updated"),
   modeButtons: Array.from(document.querySelectorAll(".mode-toggle button")),
   pinToggle: document.getElementById("pin-toggle"),
+  deleteNote: document.getElementById("delete-note"),
+  restoreNote: document.getElementById("restore-note"),
+  restoreBook: document.getElementById("restore-book"),
   statusSelect: document.getElementById("note-status"),
   noteTags: document.getElementById("note-tags"),
   tagInput: document.getElementById("tag-input"),
@@ -198,6 +203,65 @@ async function createNote() {
   }
   views.library.render();
   await openNote(note._id);
+}
+
+function closeEditor() {
+  store.set({ selectedNote: undefined });
+  views.editor.clear();
+  views.preview.render("");
+  views.tags.render();
+}
+
+async function deleteNote() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  await flushSave();
+  await notesApi.trashNotes([state.selectedNote._id]);
+  closeEditor();
+  await refreshLibrary();
+  views.library.render();
+  views.notes.render();
+}
+
+async function emptyTrash() {
+  const state = store.get();
+  const trashed = state.allNotes.filter((note) => note.bookId === "trash");
+  if (trashed.length === 0) {
+    return;
+  }
+  const confirmed =
+    typeof window.confirm !== "function" ||
+    window.confirm("Permanently delete every note in Trash? This cannot be undone.");
+  if (!confirmed) {
+    return;
+  }
+  await flushSave();
+  await notesApi.emptyTrash();
+  if (state.selectedNote && state.selectedNote.bookId === "trash") {
+    closeEditor();
+  }
+  await refreshLibrary();
+  views.library.render();
+  views.notes.render();
+}
+
+async function restoreNote() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  const bookId = elements.restoreBook.value || state.notebooks[0]?._id || "book:inbox";
+  await flushSave();
+  const [restored] = await notesApi.moveNotesToBook([state.selectedNote._id], bookId);
+  await refreshLibrary();
+  store.set({ selectedNote: restored });
+  views.editor.populate(restored);
+  views.preview.render(restored.body);
+  views.tags.render();
+  views.library.render();
+  views.notes.render();
 }
 
 async function togglePin() {
@@ -383,6 +447,8 @@ const actions = {
   changeStatus,
   createNote,
   currentThemeMode,
+  deleteNote,
+  emptyTrash,
   exportNote,
   flushSave,
   importNotes,
@@ -390,6 +456,7 @@ const actions = {
   onBodyInput,
   openNote,
   removeTag,
+  restoreNote,
   runMenuAction,
   scheduleSave,
   selectFilter,

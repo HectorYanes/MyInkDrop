@@ -34,7 +34,10 @@
       const byTag = helpers.countByTag(state.allNotes);
 
       elements.allNotes.classList.toggle("active", state.filter.kind === "all");
-      elements.allNotesCount.textContent = String(state.allNotes.length);
+      elements.allNotesCount.textContent = String(
+        state.allNotes.filter((note) => !helpers.isPseudoBookId(note.bookId)).length,
+      );
+      elements.trash.classList.toggle("active", state.filter.kind === "trash");
 
       elements.notebooks.replaceChildren(
         ...state.notebooks.map((book) => {
@@ -73,6 +76,9 @@
 
     elements.allNotes.addEventListener("click", () => {
       actions.selectFilter("all", undefined).catch(reportError);
+    });
+    elements.trash.addEventListener("click", () => {
+      actions.selectFilter("trash", undefined).catch(reportError);
     });
 
     return { render };

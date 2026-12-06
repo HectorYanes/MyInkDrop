@@ -15,7 +15,7 @@
       return helpers
         .filterNotes(state.allNotes, {
           query: state.query,
-          bookId: state.filter.kind === "book" ? state.filter.value : undefined,
+          bookId: helpers.bookIdForFilter(state.filter),
           status: state.filter.kind === "status" ? state.filter.value : undefined,
           tagId: state.filter.kind === "tag" ? state.filter.value : undefined,
         })
@@ -27,6 +27,9 @@
       if (state.filter.kind === "book") {
         const book = state.notebooks.find((item) => item._id === state.filter.value);
         return book ? book.name : "Notebook";
+      }
+      if (state.filter.kind === "trash") {
+        return "Trash";
       }
       if (state.filter.kind === "status") {
         const status = statusItems().find((item) => item.value === state.filter.value);
@@ -44,6 +47,7 @@
       const notes = visibleNotes();
       elements.notebookTitle.textContent = filterLabel();
       elements.noteCount.textContent = String(notes.length);
+      elements.emptyTrash.hidden = !(state.filter.kind === "trash" && notes.length > 0);
 
       elements.notes.replaceChildren(
         ...notes.map((note) => {
@@ -96,6 +100,9 @@
     });
     elements.newNote.addEventListener("click", () => {
       actions.createNote().catch(reportError);
+    });
+    elements.emptyTrash.addEventListener("click", () => {
+      actions.emptyTrash().catch(reportError);
     });
 
     return { render };

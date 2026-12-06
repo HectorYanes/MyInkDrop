@@ -1,3 +1,5 @@
+const { TRASH_BOOK_ID } = require("./note.model");
+
 class NotesService {
   constructor({ notes, now = Date.now } = {}) {
     this.notes = notes;
@@ -56,6 +58,34 @@ class NotesService {
 
   setStatus(id, status) {
     return this.saveNote({ ...this.getNote(id), status });
+  }
+
+  trashNotes(ids = []) {
+    const trashed = [];
+    for (const id of ids) {
+      const note = this.getNote(id);
+      if (note.bookId === TRASH_BOOK_ID) {
+        this.notes.remove(id);
+      } else {
+        trashed.push(this.saveNote({ ...note, bookId: TRASH_BOOK_ID }));
+      }
+    }
+    return trashed;
+  }
+
+  emptyTrash() {
+    const trashedIds = this.notes
+      .all()
+      .filter((note) => note.bookId === TRASH_BOOK_ID)
+      .map((note) => note._id);
+    for (const id of trashedIds) {
+      this.notes.remove(id);
+    }
+    return trashedIds.length;
+  }
+
+  moveNotesToBook(ids = [], bookId) {
+    return ids.map((id) => this.saveNote({ ...this.getNote(id), bookId }));
   }
 }
 

@@ -60,6 +60,9 @@
               <span class="sidebar-label">All Notes</span>
               <span id="all-notes-count" class="sidebar-count">0</span>
             </button>
+            <button id="trash" type="button" class="sidebar-item">
+              <span class="sidebar-label">Trash</span>
+            </button>
           </section>
 
           <section class="sidebar-section">
@@ -85,6 +88,7 @@
             <span id="notebook-title">All Notes</span>
             <span id="note-count" class="note-count">0</span>
             <button id="new-note" type="button" class="icon-button" title="New note" aria-label="New note">+</button>
+            <button id="empty-trash" type="button" class="text-button" hidden>Empty Trash</button>
           </div>
           <input id="note-search" type="search" placeholder="Search" aria-label="Search notes" />
           <p class="note-list-sort">Date updated</p>
@@ -140,6 +144,9 @@
               </button>
             </div>
             <button id="pin-toggle" type="button" aria-pressed="false">Pin</button>
+            <button id="delete-note" type="button" class="text-button">Move to Trash</button>
+            <select id="restore-book" class="meta-chip" aria-label="Restore to notebook" hidden></select>
+            <button id="restore-note" type="button" class="text-button" hidden>Restore</button>
             <select id="export-select" aria-label="Export note">
               <option value="">Export…</option>
               <option value="markdown">Markdown…</option>

@@ -75,3 +75,22 @@ test("adds and removes tags over the bridge", () => {
   });
   assert.deepEqual(untagged.tags, []);
 });
+
+test("trashes, restores, and empties notes over the bridge", () => {
+  const bridge = createBridge();
+  const note = bridge.invoke("documents:create-note", { bookId: "book:inbox", title: "Temp" });
+
+  const [trashed] = bridge.invoke("documents:trash-notes", [note._id]);
+  assert.equal(trashed.bookId, "trash");
+  assert.equal(bridge.invoke("documents:get-note", note._id).bookId, "trash");
+
+  const [restored] = bridge.invoke("documents:move-notes-to-book", {
+    ids: [note._id],
+    bookId: "book:inbox",
+  });
+  assert.equal(restored.bookId, "book:inbox");
+
+  bridge.invoke("documents:trash-notes", [note._id]);
+  assert.equal(bridge.invoke("documents:empty-trash"), 1);
+  assert.throws(() => bridge.invoke("documents:get-note", note._id), /Note not found/);
+});

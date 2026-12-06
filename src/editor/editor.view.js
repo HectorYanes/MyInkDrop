@@ -38,6 +38,13 @@
       renderMeta(note);
     }
 
+    function clear() {
+      elements.editorPanel.hidden = true;
+      elements.editorEmpty.hidden = false;
+      elements.noteTitle.value = "";
+      elements.noteBody.value = "";
+    }
+
     function read() {
       return { title: elements.noteTitle.value, body: elements.noteBody.value };
     }
@@ -54,6 +61,30 @@
       elements.noteCreated.textContent = helpers.formatDateTime(note.createdAt);
       elements.noteUpdated.textContent = helpers.formatDateTime(note.updatedAt);
       elements.statusSelect.dataset.status = note.status;
+      renderTrash(note, state);
+    }
+
+    function renderTrash(note, state) {
+      const trashed = note.bookId === "trash";
+      elements.deleteNote.textContent = trashed ? "Delete Permanently" : "Move to Trash";
+      elements.restoreNote.hidden = !trashed;
+      elements.restoreBook.hidden = !trashed;
+      if (!trashed) {
+        return;
+      }
+      if (elements.restoreBook.options.length !== state.notebooks.length) {
+        elements.restoreBook.replaceChildren(
+          ...state.notebooks.map((item) => {
+            const option = document.createElement("option");
+            option.value = item._id;
+            option.textContent = item.name;
+            return option;
+          }),
+        );
+      }
+      if (!elements.restoreBook.value) {
+        elements.restoreBook.value = state.notebooks[0]?._id ?? "book:inbox";
+      }
     }
 
     function field() {
@@ -99,6 +130,12 @@
     elements.statusSelect.addEventListener("change", () => {
       actions.changeStatus().catch(reportError);
     });
+    elements.deleteNote.addEventListener("click", () => {
+      actions.deleteNote().catch(reportError);
+    });
+    elements.restoreNote.addEventListener("click", () => {
+      actions.restoreNote().catch(reportError);
+    });
     elements.noteTitle.addEventListener("input", () => {
       actions.scheduleSave();
     });
@@ -113,6 +150,7 @@
 
     return {
       applyMode,
+      clear,
       exec,
       field,
       formatSelection,
