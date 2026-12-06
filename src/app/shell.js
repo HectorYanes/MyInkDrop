@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 function rendererPath() {
-  return path.join(__dirname, "..", "renderer", "index.html");
+  return path.join(__dirname, "renderer.html");
 }
 
 function loadShell() {

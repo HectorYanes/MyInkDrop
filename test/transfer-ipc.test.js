@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { TRANSFER_CHANNELS, registerTransferHandlers } = require("../src/main/transfer-ipc");
+const { TRANSFER_CHANNELS, registerTransferHandlers } = require("../src/transfer/transfer.ipc");
 const { createWiredService } = require("./support/service");
 
 function createHarness() {
@@ -49,8 +49,8 @@ function createHarness() {
     },
   };
 
-  const { store, service } = createWiredService({ now: () => 1_000 });
-  service.ensureDefaultNotebook();
+  const { store, service, notebooksService } = createWiredService({ now: () => 1_000 });
+  notebooksService.ensureDefaultNotebook();
 
   registerTransferHandlers({ ipcMain, service, dialog, printer, fileSystem });
 

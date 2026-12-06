@@ -36,11 +36,10 @@ function fakeWindow() {
   };
 }
 
-test("registers app info and plugin listings", () => {
+test("registers app info", () => {
   const ipcMain = fakeIpcMain();
   registerAppHandlers({
     ipcMain,
-    plugins: { list: () => [{ name: "smoke", version: "0.0.1", active: true }] },
     appVersion: "1.2.3",
     windowFromEvent: () => fakeWindow(),
   });
@@ -49,9 +48,6 @@ test("registers app info and plugin listings", () => {
     name: "Noteworthy",
     version: "1.2.3",
   });
-  assert.deepEqual(ipcMain.handlers.get("app:plugins")(), [
-    { name: "smoke", version: "0.0.1", active: true },
-  ]);
 });
 
 test("window commands reach the sender window and reject unknown commands", () => {
@@ -59,7 +55,6 @@ test("window commands reach the sender window and reject unknown commands", () =
   const window = fakeWindow();
   registerAppHandlers({
     ipcMain,
-    plugins: { list: () => [] },
     appVersion: "1.2.3",
     windowFromEvent: () => window,
   });
@@ -81,7 +76,6 @@ test("a missing window makes window commands a no-op", () => {
   const ipcMain = fakeIpcMain();
   registerAppHandlers({
     ipcMain,
-    plugins: { list: () => [] },
     appVersion: "1.2.3",
     windowFromEvent: () => undefined,
   });

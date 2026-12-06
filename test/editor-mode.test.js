@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { MODES, normalizeMode, panels, toggleMode } = require("../src/renderer/lib/editor-mode");
+const { MODES, normalizeMode, panels, toggleMode } = require("../src/editor/editor-mode");
 
 test("offers edit, split, and view modes in order", () => {
   assert.deepEqual(MODES, ["edit", "split", "view"]);

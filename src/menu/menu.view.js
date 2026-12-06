@@ -102,7 +102,7 @@
 
     async function open() {
       try {
-        menuState.plugins = await api.listPlugins();
+        menuState.plugins = await actions.listPlugins();
       } catch {
         menuState.plugins = [];
       }

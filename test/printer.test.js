@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { createPrinter } = require("../src/main/note-printer");
+const { createPrinter } = require("../src/transfer/print.adapter");
 
 test("writes a pdf through the injected window", async () => {
   const calls = [];

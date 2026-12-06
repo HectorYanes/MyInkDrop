@@ -11,7 +11,7 @@ const {
   formatDateTime,
   matchesQuery,
   relativeTime,
-} = require("../src/renderer/lib/note-view");
+} = require("../src/shared/note-view");
 
 const NOW = Date.parse("2026-12-02T12:00:00Z");
 
