@@ -1,8 +1,11 @@
 const path = require("node:path");
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
 
-const { DocumentStore } = require("../core/documents");
+const { DocumentStore } = require("../shared/document-store");
 const { NotesService } = require("../core/notes-service");
+const { NotesRepository } = require("../notes/notes.repository");
+const { NotebooksRepository } = require("../notebooks/notebooks.repository");
+const { TagsRepository } = require("../tags/tags.repository");
 const { registerDocumentHandlers } = require("./ipc");
 const { registerTransferHandlers } = require("./transfer-ipc");
 const { createPrinter } = require("./note-printer");
@@ -37,7 +40,11 @@ async function openShell() {
   store = new DocumentStore({
     path: path.join(app.getPath("userData"), "documents.db"),
   });
-  const service = new NotesService({ store });
+  const service = new NotesService({
+    notes: new NotesRepository({ store }),
+    notebooks: new NotebooksRepository({ store }),
+    tags: new TagsRepository({ store }),
+  });
   service.ensureDefaultNotebook();
   registerDocumentHandlers({ ipcMain, service });
   registerTransferHandlers({

@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { readPreference } = require("../src/renderer/lib/preferences");
+const { readPreference } = require("../src/shared/preferences");
 
 function storage(initial = {}, { fail = false } = {}) {
   const entries = new Map(Object.entries(initial));

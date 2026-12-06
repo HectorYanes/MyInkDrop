@@ -32,7 +32,7 @@ test("applies the theme before the stylesheet loads", () => {
   );
 
   const themeModule = html.indexOf("./lib/theme.js");
-  const preferencesModule = html.indexOf("./lib/preferences.js");
+  const preferencesModule = html.indexOf("../shared/preferences.js");
   const inlineTheme = html.indexOf("noteworthy-theme");
   const stylesheet = html.indexOf("styles.css");
 

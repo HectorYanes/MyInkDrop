@@ -1,18 +1,18 @@
-const { newDocumentId } = require("./documents");
-
 class NotesService {
-  constructor({ store, now = Date.now } = {}) {
-    this.store = store;
+  constructor({ notes, notebooks, tags, now = Date.now } = {}) {
+    this.notes = notes;
+    this.notebooks = notebooks;
+    this.tags = tags;
     this.now = now;
   }
 
   ensureDefaultNotebook() {
-    const existing = this.store.get("book:inbox");
+    const existing = this.notebooks.get("book:inbox");
     if (existing) {
       return existing;
     }
     const now = this.now();
-    return this.store.put({
+    return this.notebooks.put({
       _id: "book:inbox",
       name: "Inbox",
       updatedAt: now,
@@ -21,8 +21,8 @@ class NotesService {
   }
 
   listNotebooks() {
-    return this.store
-      .all("book")
+    return this.notebooks
+      .all()
       .sort(
         (left, right) =>
           (left.order ?? 0) - (right.order ?? 0) || left.name.localeCompare(right.name),
@@ -30,8 +30,8 @@ class NotesService {
   }
 
   listNotes({ bookId } = {}) {
-    return this.store
-      .all("note")
+    return this.notes
+      .all()
       .filter((note) => !bookId || note.bookId === bookId)
       .sort(
         (left, right) =>
@@ -41,7 +41,7 @@ class NotesService {
   }
 
   getNote(id) {
-    const note = this.store.get(id);
+    const note = this.notes.get(id);
     if (!note) {
       throw new Error(`Note not found: ${id}`);
     }
@@ -50,8 +50,8 @@ class NotesService {
 
   createNote({ bookId = "book:inbox", title = "Untitled", body = "" } = {}) {
     const now = this.now();
-    return this.store.put({
-      _id: newDocumentId("note"),
+    return this.notes.put({
+      _id: this.notes.newId(),
       bookId,
       title,
       doctype: "markdown",
@@ -68,7 +68,7 @@ class NotesService {
 
   saveNote(note) {
     const now = this.now();
-    return this.store.put({
+    return this.notes.put({
       ...note,
       updatedAt: now,
       timestamp: now,
@@ -84,7 +84,9 @@ class NotesService {
   }
 
   listTags() {
-    return this.store.all("tag").sort((left, right) => left.name.localeCompare(right.name));
+    return this.tags
+      .all()
+      .sort((left, right) => left.name.localeCompare(right.name));
   }
 
   addTag(noteId, name) {
@@ -94,11 +96,11 @@ class NotesService {
       throw new Error("tag name is required");
     }
 
-    let tag = this.store.all("tag").find((candidate) => candidate.name === trimmed);
+    let tag = this.tags.all().find((candidate) => candidate.name === trimmed);
     if (!tag) {
       const now = this.now();
-      tag = this.store.put({
-        _id: newDocumentId("tag"),
+      tag = this.tags.put({
+        _id: this.tags.newId(),
         name: trimmed,
         color: "default",
         updatedAt: now,

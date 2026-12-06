@@ -1,4 +1,4 @@
-const { escapeHtml, renderMarkdown } = require("./markdown");
+const { escapeHtml, renderMarkdown } = require("../shared/markdown");
 
 const TITLE_MAX_LENGTH = 256;
 const FILE_NAME_MAX_LENGTH = 120;
