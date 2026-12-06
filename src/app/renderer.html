@@ -90,11 +90,12 @@
           <div class="note-list-title">
             <span id="notebook-title">All Notes</span>
             <span id="note-count" class="note-count">0</span>
-            <button id="new-note" type="button" class="icon-button" title="New note" aria-label="New note">+</button>
-            <button id="empty-trash" type="button" class="text-button" hidden>Empty Trash</button>
+            <div class="note-list-actions">
+              <button id="empty-trash" type="button" class="text-button" hidden>Empty Trash</button>
+              <button id="new-note" type="button" class="icon-button" title="New note" aria-label="New note">+</button>
+            </div>
           </div>
           <input id="note-search" type="search" placeholder="Search" aria-label="Search notes" />
-          <p class="note-list-sort">Date updated</p>
         </header>
         <ul id="notes"></ul>
       </section>
@@ -177,6 +178,7 @@
       </form>
     </dialog>
     <script src="../shared/dom.js"></script>
+    <script src="../shared/icons.js"></script>
     <script src="../shared/store.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-view.js"></script>
