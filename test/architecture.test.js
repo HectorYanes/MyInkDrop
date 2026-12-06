@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const SRC = path.join(ROOT, "src");
-const INDEX_HTML = path.join(SRC, "renderer", "index.html");
+const INDEX_HTML = path.join(SRC, "app", "renderer.html");
 const PACKAGE = require(path.join(ROOT, "package.json"));
 
 const NODE_OR_ELECTRON =
@@ -41,23 +41,22 @@ function resolveRequire(relativeFile, specifier) {
   return found ? toPosix(found) : undefined;
 }
 
-const MAIN_ONLY_DIRS = ["src/main/"];
+const MAIN_ONLY_DIRS = [];
 const MAIN_ONLY_FILES = new Set([
   "src/shared/db.js",
   "src/shared/document-store.js",
-  "src/core/documents.js",
-  "src/core/plugins.js",
+  "src/plugins/plugins.host.js",
   "src/app/main.js",
   "src/app/preload.js",
   "src/app/shell.js",
   "src/app/user-data.js",
   "src/app/app.ipc.js",
 ]);
-const RENDERER_ONLY_DIRS = ["src/renderer/"];
+const RENDERER_ONLY_DIRS = [];
 const RENDERER_ONLY_FILES = new Set(["src/app/renderer.js"]);
 const MAIN_ONLY_SUFFIXES = [".repository.js", ".ipc.js", ".adapter.js"];
 const RENDERER_ONLY_SUFFIXES = [".view.js", ".api.js"];
-const FEATURE_EXCLUSIONS = new Set(["app", "shared", "main", "renderer", "core"]);
+const FEATURE_EXCLUSIONS = new Set(["app", "shared"]);
 
 function roleOf(relativeFile) {
   if (MAIN_ONLY_FILES.has(relativeFile)) {

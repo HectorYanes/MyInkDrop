@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { ACTIONS, resolveShortcut } = require("../src/renderer/lib/shortcuts");
+const { ACTIONS, resolveShortcut } = require("../src/shortcuts/shortcuts");
 
 test("uses the platform modifier for editor mode shortcuts", () => {
   assert.equal(resolveShortcut({ key: "e", metaKey: true }, { isMac: true }), ACTIONS.toggleMode);

@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { applyFormat, buildMenu } = require("../src/renderer/lib/app-menu");
+const { applyFormat, buildMenu } = require("../src/menu/menu.model");
 
 function group(menu, id) {
   return menu.find((entry) => entry.id === id);

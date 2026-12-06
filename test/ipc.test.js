@@ -11,9 +11,11 @@ function createBridge() {
       handlers.set(channel, handler);
     },
   };
-  const { store, service, tagsService } = createWiredService({ now: () => 1_000 });
-  service.ensureDefaultNotebook();
-  registerDocumentHandlers({ ipcMain, service, tagsService });
+  const { store, service, tagsService, notebooksService } = createWiredService({
+    now: () => 1_000,
+  });
+  notebooksService.ensureDefaultNotebook();
+  registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService });
 
   return {
     channels: [...handlers.keys()].sort(),

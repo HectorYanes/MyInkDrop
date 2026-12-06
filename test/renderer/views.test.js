@@ -6,9 +6,17 @@ const views = {
   library: require("../../src/library/library.view"),
   menu: require("../../src/menu/menu.view"),
   notes: require("../../src/notes/notes.view"),
+  plugins: require("../../src/plugins/plugins.view"),
   preview: require("../../src/preview/preview.view"),
   tags: require("../../src/tags/tags.view"),
   transfer: require("../../src/transfer/transfer.view"),
+};
+
+const apis = {
+  notes: require("../../src/notes/notes.api"),
+  notebooks: require("../../src/notebooks/notebooks.api"),
+  tags: require("../../src/tags/tags.api"),
+  transfer: require("../../src/transfer/transfer.api"),
 };
 
 test("every renderer feature view exposes a mount contract", () => {
@@ -22,4 +30,11 @@ test("the library view owns the status filter labels", () => {
     views.library.STATUS_ITEMS.map((item) => item.value),
     ["active", "onHold", "completed", "dropped"],
   );
+});
+
+test("renderer feature apis expose bridge-backed functions", () => {
+  for (const [name, api] of Object.entries(apis)) {
+    const functions = Object.values(api).filter((value) => typeof value === "function");
+    assert.ok(functions.length > 0, `${name} exposes at least one function`);
+  }
 });

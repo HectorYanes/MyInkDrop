@@ -1,4 +1,8 @@
 const api = window.noteworthy;
+const notesApi = window.noteworthyNotesApi;
+const notebooksApi = window.noteworthyNotebooksApi;
+const tagsApi = window.noteworthyTagsApi;
+const transferApi = window.noteworthyTransferApi;
 const themeApi = window.noteworthyTheme;
 const editorModeApi = window.noteworthyEditorMode;
 const shortcuts = window.noteworthyShortcuts;
@@ -117,8 +121,8 @@ function enqueueSave(noteId, title, body) {
       const current =
         state.selectedNote && state.selectedNote._id === noteId
           ? state.selectedNote
-          : await api.getNote(noteId);
-      const saved = await api.saveNote({ ...current, title, body });
+          : await notesApi.getNote(noteId);
+      const saved = await notesApi.saveNote({ ...current, title, body });
       const latest = store.get();
       if (latest.selectedNote && latest.selectedNote._id === noteId) {
         store.set({ selectedNote: saved });
@@ -164,7 +168,7 @@ function onBodyInput() {
 
 async function openNote(id) {
   await flushSave();
-  const note = await api.getNote(id);
+  const note = await notesApi.getNote(id);
   store.set({ selectedNote: note });
   views.editor.populate(note);
   views.preview.render(note.body);
@@ -186,7 +190,7 @@ async function createNote() {
     state.filter.kind === "book"
       ? state.filter.value
       : (state.notebooks[0]?._id ?? "book:inbox");
-  const note = await api.createNote({ bookId });
+  const note = await notesApi.createNote({ bookId });
   store.set({ allNotes: [note, ...store.get().allNotes] });
   const current = store.get();
   if (!(current.filter.kind === "book" && current.filter.value === bookId)) {
@@ -202,7 +206,7 @@ async function togglePin() {
     return;
   }
   await flushSave();
-  const updated = await api.setPinned(state.selectedNote._id, !state.selectedNote.pinned);
+  const updated = await notesApi.setPinned(state.selectedNote._id, !state.selectedNote.pinned);
   store.set({ selectedNote: updated });
   views.editor.setPin(updated.pinned);
   updateNoteInList(updated);
@@ -214,7 +218,7 @@ async function changeStatus() {
     return;
   }
   await flushSave();
-  const updated = await api.setStatus(state.selectedNote._id, elements.statusSelect.value);
+  const updated = await notesApi.setStatus(state.selectedNote._id, elements.statusSelect.value);
   store.set({ selectedNote: updated });
   updateNoteInList(updated);
 }
@@ -226,10 +230,10 @@ async function addTagFromInput() {
     return;
   }
   await flushSave();
-  const updated = await api.addTag(state.selectedNote._id, name);
+  const updated = await tagsApi.addTag(state.selectedNote._id, name);
   store.set({ selectedNote: updated });
   elements.tagInput.value = "";
-  store.set({ tags: await api.listTags() });
+  store.set({ tags: await tagsApi.listTags() });
   updateNoteInList(updated);
   views.tags.render();
 }
@@ -240,7 +244,7 @@ async function removeTag(tagId) {
     return;
   }
   await flushSave();
-  const updated = await api.removeTag(state.selectedNote._id, tagId);
+  const updated = await tagsApi.removeTag(state.selectedNote._id, tagId);
   store.set({ selectedNote: updated });
   updateNoteInList(updated);
   views.tags.render();
@@ -248,8 +252,8 @@ async function removeTag(tagId) {
 
 async function refreshLibrary() {
   store.set({
-    allNotes: await api.listNotes({}),
-    tags: await api.listTags(),
+    allNotes: await notesApi.listNotes({}),
+    tags: await tagsApi.listTags(),
   });
 }
 
@@ -259,8 +263,8 @@ async function importNotes(kind) {
   const bookId = state.filter.kind === "book" ? state.filter.value : "book:inbox";
   const notes =
     kind === "html"
-      ? await api.importHtml({ bookId })
-      : await api.importMarkdown({ bookId });
+      ? await transferApi.importHtml({ bookId })
+      : await transferApi.importMarkdown({ bookId });
 
   if (notes.length === 0) {
     setStatus("Import canceled", "info");
@@ -284,7 +288,7 @@ async function exportNote(kind) {
   const noteId = state.selectedNote._id;
 
   if (kind === "print") {
-    const result = await api.printNote(noteId);
+    const result = await transferApi.printNote(noteId);
     setStatus(
       result.printed ? "Sent to printer" : `Print failed: ${result.failureReason ?? "unknown"}`,
       result.printed ? "info" : "error",
@@ -294,10 +298,10 @@ async function exportNote(kind) {
 
   const result =
     kind === "html"
-      ? await api.exportHtml(noteId)
+      ? await transferApi.exportHtml(noteId)
       : kind === "pdf"
-        ? await api.exportPdf(noteId)
-        : await api.exportMarkdown(noteId);
+        ? await transferApi.exportPdf(noteId)
+        : await transferApi.exportMarkdown(noteId);
 
   setStatus(result.saved ? `Saved to ${result.filePath}` : "Export canceled", "info");
 }
@@ -382,6 +386,7 @@ const actions = {
   exportNote,
   flushSave,
   importNotes,
+  listPlugins: () => views.plugins.list(),
   onBodyInput,
   openNote,
   removeTag,
@@ -398,6 +403,7 @@ views.editor = window.noteworthyEditorView.mount(context);
 views.notes = window.noteworthyNotesView.mount(context);
 views.library = window.noteworthyLibraryView.mount(context);
 views.tags = window.noteworthyTagsView.mount(context);
+views.plugins = window.noteworthyPluginsView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);
 
@@ -437,7 +443,7 @@ async function init() {
   } catch {}
   views.editor.applyMode(storedMode, { persist: false });
 
-  store.set({ notebooks: await api.listNotebooks() });
+  store.set({ notebooks: await notebooksApi.listNotebooks() });
   await refreshLibrary();
   views.library.render();
   views.notes.render();

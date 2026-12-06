@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
-const { copyMissingUserData } = require("../src/main/user-data");
+const { copyMissingUserData } = require("../src/app/user-data");
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "noteworthy-user-data-"));

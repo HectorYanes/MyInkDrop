@@ -27,5 +27,5 @@ Keyboard shortcuts are part of the product contract. Every change to editor mode
 | Distraction-free | Cmd+Shift+D | Ctrl+Shift+D | Hides the sidebar and note list; the same shortcut restores them |
 
 - "Mod" means Cmd on macOS and Ctrl elsewhere. The other platform's modifier and `Alt` never trigger a shortcut.
-- Source of truth: `src/renderer/lib/shortcuts.js` (`ACTIONS`, `resolveShortcut`) plus `test/shortcuts.test.js`. Mode arithmetic lives in `src/renderer/lib/editor-mode.js`; the handler is wired in `src/app/renderer.js`.
-- Before finishing any change that touches shortcuts, modes, or layout: update `src/renderer/lib/shortcuts.js` and its tests in the same commit, keep this table accurate, and run `npm test`.
+- Source of truth: `src/shortcuts/shortcuts.js` (`ACTIONS`, `resolveShortcut`) plus `test/shortcuts.test.js`. Mode arithmetic lives in `src/editor/editor-mode.js`; the handler is wired in `src/app/renderer.js`.
+- Before finishing any change that touches shortcuts, modes, or layout: update `src/shortcuts/shortcuts.js` and its tests in the same commit, keep this table accurate, and run `npm test`.

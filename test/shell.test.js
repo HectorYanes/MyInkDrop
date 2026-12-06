@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const test = require("node:test");
 
-const { start } = require("../src/main/shell");
+const { start } = require("../src/app/shell");
 
 test("starting the shell opens this app's renderer", () => {
   const calls = [];
@@ -30,5 +30,5 @@ test("starting the shell opens this app's renderer", () => {
   assert.match(document, /id="menu-button"/);
   assert.match(document, /id="app-menu"/);
   assert.match(document, /id="info-dialog"/);
-  assert.match(document, /app-menu\.js/);
+  assert.match(document, /menu\.model\.js/);
 });

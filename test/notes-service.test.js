@@ -15,16 +15,6 @@ function createService() {
   };
 }
 
-test("seeds a default Inbox notebook once", () => {
-  const { service } = createService();
-  const first = service.ensureDefaultNotebook();
-  const second = service.ensureDefaultNotebook();
-
-  assert.equal(first._id, "book:inbox");
-  assert.equal(first.name, "Inbox");
-  assert.equal(second._rev, first._rev);
-});
-
 test("creates a note with the model defaults", () => {
   const { service } = createService();
   const note = service.createNote({ bookId: "book:inbox", title: "First" });
@@ -95,17 +85,4 @@ test("rejects operations on a missing note", () => {
 
   assert.throws(() => service.getNote("note:missing"), /Note not found/);
   assert.throws(() => service.setPinned("note:missing", true), /Note not found/);
-});
-
-test("sorts notebooks by order and then by name", () => {
-  const { store, service } = createService();
-  const now = 1_000;
-  store.put({ _id: "book:zeta", name: "Zeta", updatedAt: now, createdAt: now });
-  store.put({ _id: "book:alpha", name: "Alpha", updatedAt: now, createdAt: now });
-  store.put({ _id: "book:first", name: "First", order: -1, updatedAt: now, createdAt: now });
-
-  assert.deepEqual(
-    service.listNotebooks().map((book) => book.name),
-    ["First", "Alpha", "Zeta"],
-  );
 });

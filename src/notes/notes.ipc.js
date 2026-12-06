@@ -11,8 +11,8 @@ const CHANNELS = [
   "documents:remove-tag",
 ];
 
-function registerDocumentHandlers({ ipcMain, service, tagsService }) {
-  ipcMain.handle("documents:list-notebooks", () => service.listNotebooks());
+function registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService }) {
+  ipcMain.handle("documents:list-notebooks", () => notebooksService.listNotebooks());
   ipcMain.handle("documents:list-notes", (_event, options = {}) =>
     service.listNotes({ bookId: options.bookId }),
   );
