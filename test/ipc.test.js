@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 
 const { CHANNELS, registerDocumentHandlers } = require("../src/notes/notes.ipc");
+const { CHANNELS: TEMPLATE_CHANNELS, registerTemplateHandlers } = require("../src/templates/templates.ipc");
 const { createWiredService } = require("./support/service");
 
 function createBridge() {
@@ -11,11 +12,12 @@ function createBridge() {
       handlers.set(channel, handler);
     },
   };
-  const { store, service, tagsService, notebooksService } = createWiredService({
+  const { store, service, tagsService, notebooksService, templatesService } = createWiredService({
     now: () => 1_000,
   });
   notebooksService.ensureDefaultNotebook();
   registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService });
+  registerTemplateHandlers({ ipcMain, templatesService });
 
   return {
     channels: [...handlers.keys()].sort(),
@@ -31,7 +33,7 @@ function createBridge() {
 
 test("registers every document channel", () => {
   const bridge = createBridge();
-  assert.deepEqual(bridge.channels, [...CHANNELS].sort());
+  assert.deepEqual(bridge.channels, [...CHANNELS, ...TEMPLATE_CHANNELS].sort());
 });
 
 test("serves notebooks and notes over the bridge", () => {
@@ -74,6 +76,28 @@ test("adds and removes tags over the bridge", () => {
     tagId: tagged.tags[0],
   });
   assert.deepEqual(untagged.tags, []);
+});
+
+test("creates notes from templates and applies them over the bridge", async () => {
+  const bridge = createBridge();
+  const template = bridge.invoke("documents:create-note", {
+    bookId: "template",
+    title: "Template",
+    body: ["---", "title: From Template", "tags: [work]", "---", "Hello"].join("\n"),
+  });
+
+  const created = await bridge.invoke("templates:create-note", template._id);
+  assert.equal(created.title, "From Template");
+  assert.equal(created.body, "Hello");
+  assert.equal(created.sourceTemplateId, template._id);
+
+  const empty = bridge.invoke("documents:create-note", { bookId: "book:inbox", title: "" });
+  const applied = await bridge.invoke("templates:apply", {
+    noteId: empty._id,
+    templateId: template._id,
+  });
+  assert.equal(applied.title, "From Template");
+  assert.equal(applied.body, "Hello");
 });
 
 test("trashes, restores, and empties notes over the bridge", () => {

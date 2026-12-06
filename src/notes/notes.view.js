@@ -31,6 +31,9 @@
       if (state.filter.kind === "trash") {
         return "Trash";
       }
+      if (state.filter.kind === "template") {
+        return "Note Templates";
+      }
       if (state.filter.kind === "status") {
         const status = statusItems().find((item) => item.value === state.filter.value);
         return status ? status.label : "Status";

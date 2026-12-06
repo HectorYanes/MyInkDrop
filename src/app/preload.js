@@ -12,6 +12,10 @@ contextBridge.exposeInMainWorld("noteworthy", {
   emptyTrash: () => ipcRenderer.invoke("documents:empty-trash"),
   moveNotesToBook: (ids, bookId) =>
     ipcRenderer.invoke("documents:move-notes-to-book", { ids, bookId }),
+  createNoteFromTemplate: (templateId) =>
+    ipcRenderer.invoke("templates:create-note", templateId),
+  applyTemplate: (noteId, templateId) =>
+    ipcRenderer.invoke("templates:apply", { noteId, templateId }),
   listTags: () => ipcRenderer.invoke("documents:list-tags"),
   addTag: (noteId, name) => ipcRenderer.invoke("documents:add-tag", { noteId, name }),
   removeTag: (noteId, tagId) => ipcRenderer.invoke("documents:remove-tag", { noteId, tagId }),

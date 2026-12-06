@@ -63,6 +63,9 @@
             <button id="trash" type="button" class="sidebar-item">
               <span class="sidebar-label">Trash</span>
             </button>
+            <button id="templates" type="button" class="sidebar-item">
+              <span class="sidebar-label">Templates</span>
+            </button>
           </section>
 
           <section class="sidebar-section">
@@ -147,6 +150,9 @@
             <button id="delete-note" type="button" class="text-button">Move to Trash</button>
             <select id="restore-book" class="meta-chip" aria-label="Restore to notebook" hidden></select>
             <button id="restore-note" type="button" class="text-button" hidden>Restore</button>
+            <select id="template-select" class="meta-chip" aria-label="Template" hidden></select>
+            <button id="apply-template" type="button" class="text-button" hidden>Apply Template</button>
+            <button id="new-from-template" type="button" class="text-button" hidden>New Note from Template</button>
             <select id="export-select" aria-label="Export note">
               <option value="">Export…</option>
               <option value="markdown">Markdown…</option>
@@ -180,6 +186,8 @@
     <script src="../notes/notes.api.js"></script>
     <script src="../notebooks/notebooks.api.js"></script>
     <script src="../tags/tags.api.js"></script>
+    <script src="../templates/recent.js"></script>
+    <script src="../templates/templates.api.js"></script>
     <script src="../transfer/transfer.api.js"></script>
     <script src="../preview/preview.view.js"></script>
     <script src="../editor/editor.view.js"></script>

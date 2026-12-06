@@ -25,7 +25,14 @@ class NotesService {
     return note;
   }
 
-  createNote({ bookId = "book:inbox", title = "Untitled", body = "" } = {}) {
+  createNote({
+    bookId = "book:inbox",
+    title = "Untitled",
+    body = "",
+    tags = [],
+    status = "none",
+    sourceTemplateId,
+  } = {}) {
     const now = this.now();
     return this.notes.put({
       _id: this.notes.newId(),
@@ -36,10 +43,11 @@ class NotesService {
       updatedAt: now,
       createdAt: now,
       timestamp: now,
-      tags: [],
+      tags,
       pinned: false,
-      status: "none",
+      status,
       share: "private",
+      ...(sourceTemplateId ? { sourceTemplateId } : {}),
     });
   }
 

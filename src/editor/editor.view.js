@@ -8,6 +8,7 @@
     const editorMode = global.noteworthyEditorMode;
     const appMenu = global.noteworthyAppMenu;
     const helpers = global.noteworthyNotes;
+    const templates = global.noteworthyTemplates;
     let lastField;
 
     function applyMode(mode, { persist = true } = {}) {
@@ -62,6 +63,7 @@
       elements.noteUpdated.textContent = helpers.formatDateTime(note.updatedAt);
       elements.statusSelect.dataset.status = note.status;
       renderTrash(note, state);
+      renderTemplates(note, state);
     }
 
     function renderTrash(note, state) {
@@ -85,6 +87,48 @@
       if (!elements.restoreBook.value) {
         elements.restoreBook.value = state.notebooks[0]?._id ?? "book:inbox";
       }
+    }
+
+    function renderTemplates(note, state) {
+      const templateNotes = state.allNotes.filter((item) => item.bookId === "template");
+      const isTemplate = note.bookId === "template";
+      elements.newFromTemplate.hidden = !isTemplate;
+
+      const canApply =
+        !isTemplate &&
+        note.bookId !== "trash" &&
+        String(note.body ?? "") === "" &&
+        templateNotes.length > 0;
+      elements.templateSelect.hidden = !canApply;
+      elements.applyTemplate.hidden = !canApply;
+      if (!canApply) {
+        return;
+      }
+
+      const ordered = templates.orderTemplates(
+        templateNotes,
+        templates.readRecent(localStorage),
+      );
+      const ids = ordered.map((item) => item._id).join(",");
+      if (elements.templateSelect.dataset.ids !== ids) {
+        elements.templateSelect.replaceChildren(
+          ...ordered.map((item) => {
+            const option = document.createElement("option");
+            option.value = item._id;
+            option.textContent = item.title || "Untitled";
+            return option;
+          }),
+        );
+        elements.templateSelect.dataset.ids = ids;
+      }
+    }
+
+    function focusTemplatePicker() {
+      if (elements.templateSelect.hidden) {
+        return false;
+      }
+      elements.templateSelect.focus();
+      return true;
     }
 
     function field() {
@@ -136,6 +180,15 @@
     elements.restoreNote.addEventListener("click", () => {
       actions.restoreNote().catch(reportError);
     });
+    elements.applyTemplate.addEventListener("click", () => {
+      actions.applyTemplate().catch(reportError);
+    });
+    elements.newFromTemplate.addEventListener("click", () => {
+      const state = store.get();
+      if (state.selectedNote) {
+        actions.createNoteFromTemplate(state.selectedNote._id).catch(reportError);
+      }
+    });
     elements.noteTitle.addEventListener("input", () => {
       actions.scheduleSave();
     });
@@ -153,6 +206,7 @@
       clear,
       exec,
       field,
+      focusTemplatePicker,
       formatSelection,
       populate,
       read,

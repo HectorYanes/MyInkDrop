@@ -38,6 +38,7 @@
         state.allNotes.filter((note) => !helpers.isPseudoBookId(note.bookId)).length,
       );
       elements.trash.classList.toggle("active", state.filter.kind === "trash");
+      elements.templates.classList.toggle("active", state.filter.kind === "template");
 
       elements.notebooks.replaceChildren(
         ...state.notebooks.map((book) => {
@@ -79,6 +80,9 @@
     });
     elements.trash.addEventListener("click", () => {
       actions.selectFilter("trash", undefined).catch(reportError);
+    });
+    elements.templates.addEventListener("click", () => {
+      actions.selectFilter("template", undefined).catch(reportError);
     });
 
     return { render };
