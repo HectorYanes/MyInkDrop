@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { CHANNELS, registerDocumentHandlers } = require("../src/main/ipc");
+const { CHANNELS, registerDocumentHandlers } = require("../src/notes/notes.ipc");
 const { createWiredService } = require("./support/service");
 
 function createBridge() {
@@ -11,9 +11,9 @@ function createBridge() {
       handlers.set(channel, handler);
     },
   };
-  const { store, service } = createWiredService({ now: () => 1_000 });
+  const { store, service, tagsService } = createWiredService({ now: () => 1_000 });
   service.ensureDefaultNotebook();
-  registerDocumentHandlers({ ipcMain, service });
+  registerDocumentHandlers({ ipcMain, service, tagsService });
 
   return {
     channels: [...handlers.keys()].sort(),

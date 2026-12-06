@@ -11,7 +11,7 @@ const CHANNELS = [
   "documents:remove-tag",
 ];
 
-function registerDocumentHandlers({ ipcMain, service }) {
+function registerDocumentHandlers({ ipcMain, service, tagsService }) {
   ipcMain.handle("documents:list-notebooks", () => service.listNotebooks());
   ipcMain.handle("documents:list-notes", (_event, options = {}) =>
     service.listNotes({ bookId: options.bookId }),
@@ -27,12 +27,12 @@ function registerDocumentHandlers({ ipcMain, service }) {
   ipcMain.handle("documents:set-status", (_event, { id, status }) =>
     service.setStatus(id, status),
   );
-  ipcMain.handle("documents:list-tags", () => service.listTags());
+  ipcMain.handle("documents:list-tags", () => tagsService.listTags());
   ipcMain.handle("documents:add-tag", (_event, { noteId, name }) =>
-    service.addTag(noteId, name),
+    tagsService.addTag(noteId, name),
   );
   ipcMain.handle("documents:remove-tag", (_event, { noteId, tagId }) =>
-    service.removeTag(noteId, tagId),
+    tagsService.removeTag(noteId, tagId),
   );
 }
 

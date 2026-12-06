@@ -90,30 +90,9 @@ test("toggles pin and status", () => {
   assert.equal(service.setStatus(note._id, "completed").status, "completed");
 });
 
-test("adds and removes tags, creating a tag document once", () => {
+test("rejects operations on a missing note", () => {
   const { service } = createService();
-  const note = service.createNote({ bookId: "book:inbox", title: "Tagged" });
 
-  const tagged = service.addTag(note._id, "work");
-  assert.equal(tagged.tags.length, 1);
-  const tagId = tagged.tags[0];
-  assert.match(tagId, /^tag:[0-9a-f-]{36}$/);
-  assert.equal(service.listTags()[0].name, "work");
-  assert.equal(service.listTags()[0].color, "default");
-
-  const again = service.addTag(note._id, "work");
-  assert.deepEqual(again.tags, [tagId]);
-  assert.equal(service.listTags().length, 1);
-
-  const untagged = service.removeTag(note._id, tagId);
-  assert.deepEqual(untagged.tags, []);
-});
-
-test("rejects a tag with a blank name and a missing note", () => {
-  const { service } = createService();
-  const note = service.createNote({ bookId: "book:inbox", title: "Task" });
-
-  assert.throws(() => service.addTag(note._id, "   "), /tag name is required/);
   assert.throws(() => service.getNote("note:missing"), /Note not found/);
   assert.throws(() => service.setPinned("note:missing", true), /Note not found/);
 });
